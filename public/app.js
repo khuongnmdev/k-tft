@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.3';
-import * as i18n from './i18n.js?v=1.3.3';
+import * as core from './core.js?v=1.3.4';
+import * as i18n from './i18n.js?v=1.3.4';
 import {
   esc,
   pct,
@@ -21,7 +21,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.3';
+} from './shared.js?v=1.3.4';
 
 const t = i18n.t;
 
@@ -2646,6 +2646,15 @@ function init() {
   $('min-games').addEventListener('change', (e) => {
     state.minGames = Number(e.target.value);
     render();
+  });
+  $('controls-toggle')?.addEventListener('click', () => {
+    const el = $('controls');
+    if (!el) return;
+    const open = el.classList.toggle('controls-open');
+    const btn = $('controls-toggle');
+    btn?.setAttribute('aria-expanded', String(open));
+    const lbl = btn?.querySelector('[data-i18n]');
+    if (lbl) lbl.textContent = t(open ? 'filtersToggleHide' : 'filtersToggle');
   });
   $('clear-sel').addEventListener('click', () => select(state.selected));
 

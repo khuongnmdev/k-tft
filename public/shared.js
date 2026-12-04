@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.3';
-import * as i18n from './i18n.js?v=1.3.3';
-import { icon } from './icons.js?v=1.3.3';
+import * as core from './core.js?v=1.3.4';
+import * as i18n from './i18n.js?v=1.3.4';
+import { icon } from './icons.js?v=1.3.4';
 
 export { icon };
 export function hydrateIcons(root = document) {

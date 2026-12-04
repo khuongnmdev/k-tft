@@ -11,12 +11,33 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 
-  <link rel="stylesheet" href="style.css?v=1.3.3">
+  <link rel="stylesheet" href="style.css?v=1.3.4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar cmp-topbar">
-    <a class="brand cmp-brand" href="./">k-tft <span class="app-version-badge app-version">v1.3.3</span> <span data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+    <div class="cmp-topbar-head">
+      <a class="brand cmp-brand" href="./">k-tft <span class="app-version-badge app-version">v1.3.4</span> <span data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+      <div class="lang-dropdown" id="lang-dropdown">
+        <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ngôn ngữ / Language">
+          <span class="lang-flag" id="current-lang-flag">
+            <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
+          </span>
+          <span class="lang-label" id="current-lang-label">Tiếng Việt</span>
+          <span class="lang-arrow">▾</span>
+        </button>
+        <div class="lang-menu" id="lang-menu" role="listbox" hidden>
+          <button type="button" class="lang-opt selected" data-lang="vi" role="option">
+            <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
+            <span>Tiếng Việt</span>
+          </button>
+          <button type="button" class="lang-opt" data-lang="en" role="option">
+            <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 245 184L565 0h75v48l-245 184 245 184v64h-75L320 296 75 480H0v-48l245-184L0 64V0h75z"/><path fill="#C8102E" d="m424 288 216 162v30h-40L384 318zm176-288L384 162l40 30 216-162zM0 480l216-162-40-30L0 450zm0-440 216 162 40-30L40 10H0z"/><path fill="#FFF" d="M256 0h128v480H256zM0 176h640v128H0z"/><path fill="#C8102E" d="M280 0h80v480h-80zM0 200h640v80H0z"/></svg>
+            <span>English</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="cmp-toolbar">
       <div class="cmp-toolbar-selects">
         <label><span data-i18n="seasonLabel">Mùa</span>
@@ -114,18 +135,24 @@
         <h3 data-i18n="cmpAddModalTitle">Thêm kỳ thủ thứ 3</h3>
         <button type="button" class="modal-close" id="add-player-close" aria-label="Close">✕</button>
       </div>
-      <form id="add-player-form" class="compare-form" autocomplete="off">
-        <select id="add-player-region" aria-label="Server"></select>
-        <div class="search-input-wrap">
-          <input type="text" id="add-player-input" placeholder="Nhập Riot ID (Tên#Tag) hoặc link MetaTFT..." data-i18n-ph="playerPlaceholder" required autocomplete="off" spellcheck="false">
+      <div id="add-player-favs" class="cmp-fav-picks" hidden></div>
+      <form id="add-player-form" class="compare-form compare-form-multi" autocomplete="off">
+        <div class="compare-add-row">
+          <select id="add-player-region" aria-label="Server"></select>
+          <div class="search-input-wrap">
+            <input type="text" id="add-player-input" placeholder="Nhập Riot ID (Tên#Tag) hoặc link MetaTFT..." data-i18n-ph="playerPlaceholder" required autocomplete="off" spellcheck="false">
+            <div id="add-player-dropdown" class="autocomplete-dropdown" hidden></div>
+          </div>
         </div>
-        <button type="submit" class="primary-btn" data-i18n="cmpAddSubmit">Thêm vào so sánh</button>
+        <div class="compare-actions">
+          <button type="submit" class="primary-btn" id="add-player-submit" data-i18n="cmpAddSubmit">Thêm vào so sánh</button>
+        </div>
       </form>
       <div id="add-player-status" class="compare-status" hidden></div>
     </div>
   </dialog>
 
-  <script type="module" src="compare.js?v=1.3.3"></script>
+  <script type="module" src="compare.js?v=1.3.4"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

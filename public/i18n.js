@@ -302,6 +302,10 @@ export const TRANSLATIONS = {
     cmpShowDetails: 'Xem lối chơi & danh hiệu ▾',
     cmpHideDetails: 'Thu gọn ▴',
     cmpTabAll: 'Tất cả',
+    cmpQuickFavs: 'Chọn nhanh từ Đã ghim',
+    cmpAddingPlayer: 'Đang kiểm tra dữ liệu kỳ thủ…',
+    filtersToggle: 'Bộ lọc ▾',
+    filtersToggleHide: 'Ẩn bộ lọc ▴',
 
     // Share Card
     shareBtn: '📸 Chia sẻ thẻ',
@@ -637,6 +641,10 @@ export const TRANSLATIONS = {
     cmpShowDetails: 'Show playstyle & titles ▾',
     cmpHideDetails: 'Hide details ▴',
     cmpTabAll: 'All',
+    cmpQuickFavs: 'Quick pick from Pinned',
+    cmpAddingPlayer: 'Checking player data…',
+    filtersToggle: 'Filters ▾',
+    filtersToggleHide: 'Hide filters ▴',
 
     // Share Card
     shareBtn: '📸 Share Card',

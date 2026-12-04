@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.3';
-import * as i18n from './i18n.js?v=1.3.3';
+import * as core from './core.js?v=1.3.4';
+import * as i18n from './i18n.js?v=1.3.4';
 import {
   esc,
   pct,
@@ -13,6 +13,8 @@ import {
   profileQuery,
   fetchCurrentSet,
   syncCachedPlayer,
+  FAVORITES_KEY,
+  RECENT_SEARCHES_KEY,
   playerUrl,
   compareUrl,
   icon,
@@ -21,7 +23,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.3';
+} from './shared.js?v=1.3.4';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -791,6 +793,61 @@ function renderMastery(sides) {
 
 // ---------- wiring ----------
 
+function readStorageList(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function setupLangDropdown() {
+  const btn = $('lang-btn');
+  const menu = $('lang-menu');
+  const flagEl = $('current-lang-flag');
+  const labelEl = $('current-lang-label');
+  if (!btn || !menu) return;
+
+  const updateUi = (lang) => {
+    const opt = menu.querySelector(`.lang-opt[data-lang="${lang}"]`);
+    if (opt) {
+      menu.querySelectorAll('.lang-opt').forEach((o) => o.classList.toggle('selected', o === opt));
+      const svg = opt.querySelector('svg');
+      if (svg && flagEl) flagEl.innerHTML = svg.outerHTML;
+      if (labelEl) labelEl.textContent = lang === 'en' ? 'English' : 'Tiếng Việt';
+    }
+  };
+  updateUi(i18n.getLang());
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  });
+  menu.addEventListener('click', (e) => {
+    const opt = e.target.closest('.lang-opt');
+    if (!opt) return;
+    const lang = opt.dataset.lang;
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (lang && lang !== i18n.getLang()) {
+      i18n.setLang(lang);
+      updateUi(lang);
+      applyTranslations();
+      if (state.sides.length) render();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !e.target.closest('#lang-dropdown')) {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
 function init() {
   Chart.defaults.color = TEXT2;
   Chart.defaults.borderColor = GRID;
@@ -800,6 +857,7 @@ function init() {
   });
   applyTranslations();
   hydrateIcons();
+  setupLangDropdown();
   readUrl();
   $('queue').value = state.queue;
 
@@ -821,42 +879,196 @@ function init() {
     }
   });
 
-  // Add 3rd player modal
+  // Add 3rd player modal (with Favorites quick-pick, live Autocomplete & safe 404 handling)
   const addModal = $('add-player-modal');
   const addRegion = $('add-player-region');
+  const addInput = $('add-player-input');
+  const addDropdown = $('add-player-dropdown');
+  const addFavs = $('add-player-favs');
+  const addStatus = $('add-player-status');
+  const addSubmit = $('add-player-submit');
+  let addDebounce = null;
+  let addBusy = false;
+
   if (addRegion) {
     addRegion.innerHTML = core.REGIONS.map((r) => `<option value="${r.slug}">${r.label}</option>`).join('');
     addRegion.value = state.players[0]?.region || 'vn';
   }
+
+  const renderAddFavs = () => {
+    if (!addFavs) return;
+    const taken = new Set(state.players.map(playerKey));
+    const favs = readStorageList(FAVORITES_KEY).filter((f) => f?.name && f?.tag && !taken.has(playerKey(f)));
+    if (!favs.length) {
+      addFavs.hidden = true;
+      return;
+    }
+    addFavs.hidden = false;
+    addFavs.innerHTML = `
+      <div class="cmp-fav-picks-label">${esc(t('cmpQuickFavs'))}</div>
+      <div class="cmp-fav-picks-list">
+        ${favs
+          .slice(0, 8)
+          .map(
+            (f) =>
+              `<button type="button" class="cmp-fav-chip" data-region="${esc(f.region)}" data-name="${esc(f.name)}" data-tag="${esc(f.tag)}">+ ${esc(f.name)}<span class="muted">#${esc(f.tag)}</span></button>`,
+          )
+          .join('')}
+      </div>`;
+  };
+
+  const renderAddSuggestions = (items, titleText) => {
+    if (!addDropdown) return;
+    if (!items.length) {
+      addDropdown.hidden = true;
+      return;
+    }
+    addDropdown.innerHTML = `
+      <div class="ac-header">${esc(titleText)}</div>
+      ${items
+        .map(
+          (x) => `
+        <button type="button" class="ac-item" data-region="${esc(x.region)}" data-name="${esc(x.name)}" data-tag="${esc(x.tag)}">
+          <div class="ac-main"><span class="ac-name">${esc(x.name)}</span><span class="ac-tag">#${esc(x.tag)}</span></div>
+          <div class="ac-meta">${x.rank ? `<span class="ac-rank">${esc(x.rank)}</span>` : ''}<span class="ac-region">${esc(core.regionToLabel(x.region))}</span></div>
+        </button>`,
+        )
+        .join('')}`;
+    addDropdown.hidden = false;
+  };
+
+  const showLocalSuggestions = () => {
+    const taken = new Set(state.players.map(playerKey));
+    const seen = new Set();
+    const list = [];
+    for (const f of readStorageList(FAVORITES_KEY)) {
+      if (!f?.name || !f?.tag) continue;
+      const k = playerKey(f);
+      if (taken.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      list.push({ region: f.region, name: f.name, tag: f.tag, rank: f.rank || '' });
+    }
+    for (const r of readStorageList(RECENT_SEARCHES_KEY)) {
+      if (!r?.name || !r?.tag) continue;
+      const k = playerKey(r);
+      if (taken.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      list.push({ region: r.region, name: r.name, tag: r.tag, rank: r.rating || '' });
+    }
+    renderAddSuggestions(list.slice(0, 8), t('recentSearches'));
+  };
+
+  const searchAddPlayers = async (raw) => {
+    const q = raw.trim();
+    if (!q) {
+      showLocalSuggestions();
+      return;
+    }
+    const [namePart, tagPart] = q.split('#');
+    if (!namePart.trim()) return;
+    try {
+      const res = await api(`/api/search?q=${encodeURIComponent(namePart.trim())}`);
+      const rawList = Array.isArray(res) ? res : res?.data || res?.results || [];
+      const taken = new Set(state.players.map(playerKey));
+      const tagLower = (tagPart || '').trim().toLowerCase();
+      const items = rawList
+        .map((x) => {
+          const riot = x.riot_id || x.summoner_name || '';
+          const cut = riot.lastIndexOf('#');
+          const name = cut > 0 ? riot.slice(0, cut).trim() : (x.gameName || riot).trim();
+          const tag = cut > 0 ? riot.slice(cut + 1).trim() : (x.tagLine || '').trim();
+          const region = core.regionToSlug(x.region || x.summoner_region || addRegion?.value || 'vn');
+          return { region, name, tag, rank: x.rating_text || x.rank || '' };
+        })
+        .filter((x) => x.name && x.tag && !taken.has(playerKey(x)) && (!tagLower || x.tag.toLowerCase().includes(tagLower)))
+        .slice(0, 8);
+      renderAddSuggestions(items, t('searchResults'));
+    } catch {
+      if (addDropdown) addDropdown.hidden = true;
+    }
+  };
+
+  const tryAddPlayer = async (p) => {
+    if (addBusy) return;
+    if (!p) {
+      addStatus.hidden = false;
+      addStatus.textContent = t('invalidInput');
+      return;
+    }
+    if (state.players.some((x) => playerKey(x) === playerKey(p))) {
+      addStatus.hidden = false;
+      addStatus.textContent = t('cmpDuplicatePlayer');
+      return;
+    }
+    addBusy = true;
+    if (addSubmit) addSubmit.disabled = true;
+    addStatus.hidden = false;
+    addStatus.textContent = t('cmpAddingPlayer');
+    try {
+      const profile = await api(profileQuery(p, state.set));
+      if (!profile || profile.error) {
+        addStatus.textContent = t('cmpNotFound', p);
+        return;
+      }
+      syncCachedPlayer(p, profile, { loadedSet: state.set, currentSet: state.currentSet });
+      state.players.push(p);
+      state.sides.push({ player: p, profile, all: core.processProfile(profile, state.lk, state.set) });
+      addModal.close();
+      renderSeasonOptions();
+      render();
+    } catch {
+      addStatus.textContent = t('cmpNotFound', p);
+    } finally {
+      addBusy = false;
+      if (addSubmit) addSubmit.disabled = false;
+    }
+  };
+
   $('add-player')?.addEventListener('click', () => {
     if (state.players.length >= 3 || !addModal) return;
-    $('add-player-input').value = '';
-    $('add-player-status').hidden = true;
+    addInput.value = '';
+    addStatus.hidden = true;
+    if (addDropdown) addDropdown.hidden = true;
     if (addRegion) addRegion.value = state.players[0]?.region || 'vn';
+    renderAddFavs();
     addModal.showModal();
-    $('add-player-input').focus();
+    addInput.focus();
   });
   $('add-player-close')?.addEventListener('click', () => addModal?.close());
   addModal?.addEventListener('click', (e) => {
     if (e.target === addModal) addModal.close();
   });
+  addFavs?.addEventListener('click', (e) => {
+    const chip = e.target.closest('.cmp-fav-chip');
+    if (!chip) return;
+    tryAddPlayer({ region: chip.dataset.region, name: chip.dataset.name, tag: chip.dataset.tag });
+  });
+  addDropdown?.addEventListener('click', (e) => {
+    const item = e.target.closest('.ac-item');
+    if (!item) return;
+    addDropdown.hidden = true;
+    if (addRegion) addRegion.value = item.dataset.region;
+    addInput.value = `${item.dataset.name}#${item.dataset.tag}`;
+    tryAddPlayer({ region: item.dataset.region, name: item.dataset.name, tag: item.dataset.tag });
+  });
+  addInput?.addEventListener('focus', () => {
+    if (!addInput.value.trim()) showLocalSuggestions();
+  });
+  addInput?.addEventListener('input', () => {
+    clearTimeout(addDebounce);
+    addStatus.hidden = true;
+    const q = addInput.value;
+    if (!q.trim()) {
+      showLocalSuggestions();
+    } else {
+      addDebounce = setTimeout(() => searchAddPlayers(q), 220);
+    }
+  });
   $('add-player-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const statusEl = $('add-player-status');
-    const p = core.parsePlayerInput($('add-player-input').value, addRegion?.value || state.players[0]?.region || 'vn');
-    if (!p) {
-      statusEl.hidden = false;
-      statusEl.textContent = t('invalidInput');
-      return;
-    }
-    if (state.players.some((x) => playerKey(x) === playerKey(p))) {
-      statusEl.hidden = false;
-      statusEl.textContent = t('cmpDuplicatePlayer');
-      return;
-    }
-    state.players.push(p);
-    addModal.close();
-    load();
+    if (addDropdown) addDropdown.hidden = true;
+    const p = core.parsePlayerInput(addInput.value, addRegion?.value || state.players[0]?.region || 'vn');
+    tryAddPlayer(p);
   });
 
   // Expand/collapse player details on mobile compact overview
