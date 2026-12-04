@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.2.0';
-import * as i18n from './i18n.js?v=1.2.0';
+import * as core from './core.js?v=1.3.0';
+import * as i18n from './i18n.js?v=1.3.0';
 import {
   esc,
   pct,
@@ -20,7 +20,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.2.0';
+} from './shared.js?v=1.3.0';
 
 const t = i18n.t;
 
