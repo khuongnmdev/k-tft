@@ -299,6 +299,9 @@ export const TRANSLATIONS = {
     cmpCommonHint: 'Cùng một đội hình, ai chơi tốt hơn. {mode}',
     cmpNoCommon: 'Các kỳ thủ chưa chơi chung đội hình nào.',
     cmpTopComps: 'Đội hình chơi nhiều nhất',
+    cmpShowDetails: 'Xem lối chơi & danh hiệu ▾',
+    cmpHideDetails: 'Thu gọn ▴',
+    cmpTabAll: 'Tất cả',
 
     // Share Card
     shareBtn: '📸 Chia sẻ thẻ',
@@ -631,6 +634,9 @@ export const TRANSLATIONS = {
     cmpCommonHint: 'Same comp, who plays it better. {mode}',
     cmpNoCommon: 'These players have no comp in common yet.',
     cmpTopComps: 'Most played comps',
+    cmpShowDetails: 'Show playstyle & titles ▾',
+    cmpHideDetails: 'Hide details ▴',
+    cmpTabAll: 'All',
 
     // Share Card
     shareBtn: '📸 Share Card',

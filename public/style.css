@@ -981,7 +981,7 @@ tbody tr.dim { opacity: 0.45; }
   gap: 14px;
   align-items: center;
   padding: 6px 10px;
-  background: var(--surface);
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 6px;
   transition: background 0.15s, border-color 0.15s;
@@ -1203,7 +1203,7 @@ tbody tr.dim { opacity: 0.45; }
   font-size: 13px;
 }
 .lobby-error {
-  color: var(--accent-neg);
+  color: var(--critical-text);
 }
 .lobby-error .btn-retry {
   margin-left: 8px;
@@ -1347,7 +1347,7 @@ tbody tr.dim { opacity: 0.45; }
   transition: color 0.15s;
 }
 .fav-chip-del:hover {
-  color: var(--accent-neg);
+  color: var(--critical-text);
 }
 
 /* ---------- View Tabs ---------- */
@@ -1986,6 +1986,7 @@ tbody tr.dim { opacity: 0.45; }
 
 .cmp-brand { color: inherit; text-decoration: none; }
 .cmp-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.cmp-toolbar-selects, .cmp-toolbar-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
 .cmp-toolbar label { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); }
 .cmp-toolbar select {
   background: var(--surface-2);
@@ -1995,6 +1996,12 @@ tbody tr.dim { opacity: 0.45; }
   color: var(--text-primary);
   font-size: 14px;
 }
+
+.cmp-sticky-strip { display: none; }
+.cmp-head-toggle-wrap { display: none; }
+.cmp-mobile-score { display: none; }
+.cmp-mobile-only { display: none; }
+.cmp-seg-tabs { display: none; }
 
 .cmp-head {
   display: grid;
@@ -2184,4 +2191,313 @@ tbody tr.dim { opacity: 0.45; }
   .placement-bars { gap: 6px; }
   .pbar-track { height: 60px; }
   .player-actions { margin-left: 0; width: 100%; justify-content: flex-start; }
+}
+
+@media (max-width: 640px) {
+  main { padding: 10px 12px 32px; gap: 12px; }
+  .card { padding: 14px 12px; }
+
+  /* Slim non-sticky compare topbar on mobile so Sticky Mini Strip owns top: 0 */
+  .topbar.cmp-topbar {
+    position: static;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .cmp-topbar .brand { font-size: 15px; }
+  .cmp-toolbar { width: 100%; gap: 8px; }
+  .cmp-toolbar-selects {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cmp-toolbar label { gap: 2px; font-size: 11px; }
+  .cmp-toolbar select { width: 100%; padding: 6px 8px; font-size: 13px; }
+  .cmp-toolbar-actions {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+  .cmp-toolbar-actions .ghost {
+    flex: 1;
+    padding: 7px 8px;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Sticky 2-3 Player Mini Header pinned at top: 0 while scrolling */
+  .cmp-sticky-strip:not([hidden]) {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 7px 12px;
+    background: rgba(18, 18, 17, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .cmp-sticky-strip.cmp-sticky-3:not([hidden]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cmp-sticky-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border-top: 2px solid var(--side);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .cmp-sticky-item .dot { width: 7px; height: 7px; flex: none; }
+  .cmp-sticky-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+  }
+  .cmp-sticky-score {
+    flex: none;
+    color: var(--side);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
+
+  /* 3-Column Compact Player Overview Strip on Mobile (all 3 players side-by-side above the fold) */
+  .cmp-head-toggle-wrap:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    margin-top: -4px;
+  }
+  .cmp-head-toggle-btn {
+    width: 100%;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .cmp-head:not(.expanded) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cmp-head.cmp-head-3:not(.expanded) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cmp-head:not(.expanded) .cmp-vs { display: none; }
+  .cmp-head:not(.expanded) .cmp-player {
+    padding: 10px 6px 9px;
+    gap: 6px;
+    align-items: center;
+    text-align: center;
+  }
+  .cmp-head:not(.expanded) .cmp-remove-btn {
+    top: 4px;
+    right: 4px;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  .cmp-head:not(.expanded) .cmp-player-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-right: 0;
+    width: 100%;
+  }
+  .cmp-head:not(.expanded) .cmp-avatar {
+    width: 38px;
+    height: 38px;
+  }
+  .cmp-head:not(.expanded) .player-id {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .cmp-head:not(.expanded) .cmp-player h1 {
+    font-size: 12.5px;
+    line-height: 1.25;
+    width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmp-head:not(.expanded) .cmp-player h1 small { display: none; }
+  .cmp-head:not(.expanded) .player-rank-row {
+    justify-content: center;
+    margin: 2px 0;
+    gap: 4px;
+  }
+  .cmp-head:not(.expanded) .rank {
+    font-size: 10.5px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmp-head:not(.expanded) .streak-badge,
+  .cmp-head:not(.expanded) .form-pill,
+  .cmp-head:not(.expanded) .cmp-player-meta,
+  .cmp-head:not(.expanded) .player-titles {
+    display: none;
+  }
+  .cmp-head:not(.expanded) .cmp-player .sub {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .cmp-head:not(.expanded) .cmp-mobile-score {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--side);
+    color: var(--side);
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 2-Row Stat Matrix on Mobile: full-width label on Row 1, 2-3 equal player cells on Row 2 */
+  .cmp-stats { gap: 8px; }
+  .cmp-row-head { display: none; }
+  .cmp-row.cmp-row-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .cmp-row.cmp-row-3 .cmp-label {
+    grid-column: 1 / -1;
+    text-align: left;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+  .cmp-row:not(.cmp-row-3) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .cmp-row:not(.cmp-row-3) .cmp-label {
+    grid-column: 1 / -1;
+    order: -1;
+    text-align: left;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+  .cmp-row:not(.cmp-row-3) .cmp-val:first-child { text-align: center; }
+  .cmp-val {
+    padding: 7px 5px;
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  /* Shared Comps: Card-Matrix on Mobile (0 horizontal scroll) */
+  .cmp-desktop-only { display: none; }
+  .cmp-mobile-only { display: grid; gap: 10px; }
+  .cmp-common-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    display: grid;
+    gap: 8px;
+  }
+  .cmp-common-card-head { display: grid; gap: 6px; }
+  .cmp-common-grid { display: grid; gap: 6px; }
+  .cmp-common-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp-common-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cmp-common-pcol {
+    background: var(--surface-1);
+    border-top: 2px solid var(--side);
+    border-radius: 6px;
+    padding: 6px;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .cmp-common-pcol.is-empty { opacity: 0.55; }
+  .cmp-common-pname {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cmp-common-pname .dot { width: 6px; height: 6px; flex: none; }
+  .cmp-common-pstat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .cmp-common-pstat strong { color: var(--text-primary); font-size: 12px; }
+  .cmp-common-pstat.cmp-win strong { color: #25c991; }
+  .cmp-common-pfoot {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 3px;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cmp-common-dash { text-align: center; color: var(--text-muted); font-size: 12px; padding: 10px 0; }
+
+  /* Segmented Player Tabs on Mobile for Top Comps & Mastery */
+  .cmp-seg-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .cmp-seg-tab {
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cmp-seg-tab .dot { width: 7px; height: 7px; }
+  .cmp-seg-tab.active {
+    background: rgba(78, 154, 241, 0.16);
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .cmp-col.is-tab-hidden { display: none; }
+
+  /* Compact chart heights on mobile */
+  .chart-box { height: 210px; }
+  .chart-box.tall { height: 240px; }
 }

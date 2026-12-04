@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.1';
-import * as i18n from './i18n.js?v=1.3.1';
+import * as core from './core.js?v=1.3.2';
+import * as i18n from './i18n.js?v=1.3.2';
 import {
   esc,
   pct,
@@ -19,20 +19,20 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.1';
+} from './shared.js?v=1.3.2';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
 
-// First three slots of the player page's palette: blue, orange, emerald.
-const SIDE = ['#3987e5', '#d95926', '#199e70'];
+// First three slots of the player page's palette: high-contrast blue, orange, emerald.
+const SIDE = ['#4e9af1', '#f1704e', '#38c996'];
 const GRID = '#2c2c2a';
 const GRID_STRONG = '#45443f';
 const SURFACE = '#1a1a19';
 const TEXT2 = '#c3c2b7';
 const playerKey = (p) => `${p.region}|${p.name}#${p.tag}`.toLowerCase();
 
-const SECTIONS = ['cmp-head', 'cmp-stats-section', 'cmp-charts', 'cmp-common-section', 'cmp-top-section', 'cmp-mastery-section'];
+const SECTIONS = ['cmp-sticky-strip', 'cmp-head', 'cmp-head-toggle-wrap', 'cmp-stats-section', 'cmp-charts', 'cmp-common-section', 'cmp-top-section', 'cmp-mastery-section'];
 
 const state = {
   players: [], // [left, right] as { region, name, tag }
@@ -42,6 +42,9 @@ const state = {
   lk: null,
   mode: 'cluster',
   sides: [], // per player: { player, profile, all }
+  headExpanded: false,
+  topTab: '0',
+  masteryTab: '0',
 };
 
 const charts = {};
@@ -296,6 +299,7 @@ function playerCardHtml(d, i, wins, scored, removable) {
             ${formHtml}
           </div>
           <div class="sub">${esc(core.regionToLabel(d.player.region))} · ${t('cmpGamesShown', { n: d.s.games, queue: queueLabel })}</div>
+          <div class="cmp-mobile-score">${wins}/${scored}</div>
         </div>
       </div>
       <div class="cmp-player-meta">
@@ -312,6 +316,7 @@ function renderHead(sides, rows) {
   const headEl = $('cmp-head');
   const isThree = sides.length >= 3;
   headEl.classList.toggle('cmp-head-3', isThree);
+  headEl.classList.toggle('expanded', state.headExpanded);
   if (isThree) {
     headEl.innerHTML = sides.map((d, i) => playerCardHtml(d, i, wins[i], scored, true)).join('');
   } else {
@@ -322,6 +327,27 @@ function renderHead(sides, rows) {
         <span class="cmp-vs-score"><span style="color:${SIDE[0]}">${wins[0]}</span> – <span style="color:${SIDE[1]}">${wins[1]}</span></span>
       </div>
       ${playerCardHtml(sides[1], 1, wins[1], scored, false)}`;
+  }
+
+  const stripEl = $('cmp-sticky-strip');
+  if (stripEl) {
+    stripEl.className = `cmp-sticky-strip cmp-sticky-${sides.length}`;
+    stripEl.innerHTML = sides
+      .map(
+        (d, i) => `
+        <div class="cmp-sticky-item" style="--side:${SIDE[i]}">
+          <span class="dot" style="background:${SIDE[i]}"></span>
+          <span class="cmp-sticky-name">${esc(d.name)}</span>
+          <span class="cmp-sticky-score">${wins[i]}/${scored}</span>
+        </div>`,
+      )
+      .join('');
+  }
+
+  const toggleBtn = $('cmp-head-toggle');
+  if (toggleBtn) {
+    toggleBtn.textContent = t(state.headExpanded ? 'cmpHideDetails' : 'cmpShowDetails');
+    toggleBtn.setAttribute('aria-expanded', String(state.headExpanded));
   }
 }
 
@@ -430,7 +456,7 @@ function renderSeasonRankChart(sides) {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 },
+          ticks: { autoSkip: window.innerWidth <= 640, maxRotation: 45, minRotation: 0 },
         },
         y: {
           min: yMin,
@@ -604,8 +630,24 @@ function renderCommon(sides) {
   };
   const sub = `<th>${t('thGames')}</th><th>${t('thAvgPlace')}</th><th>${t('thTop4')}</th><th>${t('thLpNet')}</th>`;
 
+  const cardCols = (entries, bestAvg, bestTop4) =>
+    entries
+      .map((g, i) => {
+        if (!g) {
+          return `<div class="cmp-common-pcol is-empty" style="--side:${SIDE[i]}"><div class="cmp-common-pname"><span class="dot" style="background:${SIDE[i]}"></span>${esc(sides[i].name)}</div><div class="cmp-common-dash">—</div></div>`;
+        }
+        return `
+          <div class="cmp-common-pcol" style="--side:${SIDE[i]}">
+            <div class="cmp-common-pname"><span class="dot" style="background:${SIDE[i]}"></span>${esc(sides[i].name)}</div>
+            <div class="cmp-common-pstat ${bestAvg != null && g.avgPlace === bestAvg ? 'cmp-win' : ''}"><span>${t('thAvgPlace')}</span><strong>${num(g.avgPlace)}</strong></div>
+            <div class="cmp-common-pstat ${bestTop4 != null && g.top4Rate === bestTop4 ? 'cmp-win' : ''}"><span>${t('thTop4')}</span><strong>${pct(g.top4Rate)}</strong></div>
+            <div class="cmp-common-pfoot"><span>${g.games} ${t('thGames').toLowerCase()}</span><span class="${signCls(g.lpGames ? g.lpNet : null)}">${g.lpGames ? `${signed(g.lpNet)} LP` : '—'}</span></div>
+          </div>`;
+      })
+      .join('');
+
   $('cmp-common').innerHTML = `
-    <table class="cmp-table">
+    <table class="cmp-table cmp-desktop-only">
       <thead>
         <tr>
           <th class="left" rowspan="2">${t('thComp')}</th>
@@ -626,12 +668,54 @@ function renderCommon(sides) {
           })
           .join('')}
       </tbody>
-    </table>`;
+    </table>
+    <div class="cmp-common-cards cmp-mobile-only">
+      ${common
+        .map(({ entries, sample }) => {
+          const bestAvg = bestOf(entries.map((g) => g?.avgPlace ?? null), true);
+          const bestTop4 = bestOf(entries.map((g) => g?.top4Rate ?? null), false);
+          return `
+        <div class="cmp-common-card">
+          <div class="cmp-common-card-head">
+            <div class="comp-name">${esc(sample.label)}</div>
+            <div class="units">${unitsHtml(sample.coreUnits)}</div>
+          </div>
+          <div class="cmp-common-grid cmp-common-grid-${sides.length}">
+            ${cardCols(entries, bestAvg, bestTop4)}
+          </div>
+        </div>`;
+        })
+        .join('')}
+    </div>`;
+}
+
+function renderSegTabs(containerId, sides, activeVal) {
+  const el = $(containerId);
+  if (!el) return;
+  const active = activeVal !== 'all' && Number(activeVal) >= sides.length ? '0' : activeVal;
+  el.innerHTML =
+    sides
+      .map(
+        (d, i) =>
+          `<button type="button" class="cmp-seg-tab${active === String(i) ? ' active' : ''}" data-tab="${i}" role="tab" aria-selected="${active === String(i)}"><span class="dot" style="background:${SIDE[i]}"></span><span>${esc(d.name)}</span></button>`,
+      )
+      .join('') +
+    `<button type="button" class="cmp-seg-tab${active === 'all' ? ' active' : ''}" data-tab="all" role="tab" aria-selected="${active === 'all'}">${esc(t('cmpTabAll'))}</button>`;
+}
+
+function applySegTab(gridId, tabVal) {
+  const grid = $(gridId);
+  if (!grid) return;
+  grid.querySelectorAll(':scope > .cmp-col').forEach((col, i) => {
+    col.classList.toggle('is-tab-hidden', tabVal !== 'all' && String(i) !== tabVal);
+  });
 }
 
 function renderTop(sides) {
   const el = $('cmp-top');
   el.classList.toggle('cmp-columns-3', sides.length >= 3);
+  if (state.topTab !== 'all' && Number(state.topTab) >= sides.length) state.topTab = '0';
+  renderSegTabs('cmp-top-tabs', sides, state.topTab);
   el.innerHTML = sides
     .map(
       (d, i) => `
@@ -660,11 +744,14 @@ function renderTop(sides) {
       </div>`,
     )
     .join('');
+  applySegTab('cmp-top', state.topTab);
 }
 
 function renderMastery(sides) {
   const el = $('cmp-mastery');
   el.classList.toggle('cmp-columns-3', sides.length >= 3);
+  if (state.masteryTab !== 'all' && Number(state.masteryTab) >= sides.length) state.masteryTab = '0';
+  renderSegTabs('cmp-mastery-tabs', sides, state.masteryTab);
   el.innerHTML = sides
     .map(
       (d, i) => `
@@ -681,6 +768,7 @@ function renderMastery(sides) {
       </div>`,
     )
     .join('');
+  applySegTab('cmp-mastery', state.masteryTab);
 }
 
 // ---------- wiring ----------
@@ -750,6 +838,33 @@ function init() {
     state.players.push(p);
     addModal.close();
     load();
+  });
+
+  // Expand/collapse player details on mobile compact overview
+  $('cmp-head-toggle')?.addEventListener('click', () => {
+    state.headExpanded = !state.headExpanded;
+    $('cmp-head')?.classList.toggle('expanded', state.headExpanded);
+    const btn = $('cmp-head-toggle');
+    if (btn) {
+      btn.textContent = t(state.headExpanded ? 'cmpHideDetails' : 'cmpShowDetails');
+      btn.setAttribute('aria-expanded', String(state.headExpanded));
+    }
+  });
+
+  // Segmented player tabs on mobile for Top Comps & Mastery
+  $('cmp-top-tabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cmp-seg-tab');
+    if (!btn) return;
+    state.topTab = btn.dataset.tab;
+    renderSegTabs('cmp-top-tabs', state.sides.map((x) => ({ name: x.player.name })), state.topTab);
+    applySegTab('cmp-top', state.topTab);
+  });
+  $('cmp-mastery-tabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cmp-seg-tab');
+    if (!btn) return;
+    state.masteryTab = btn.dataset.tab;
+    renderSegTabs('cmp-mastery-tabs', state.sides.map((x) => ({ name: x.player.name })), state.masteryTab);
+    applySegTab('cmp-mastery', state.masteryTab);
   });
 
   // Remove a player when comparing 3
