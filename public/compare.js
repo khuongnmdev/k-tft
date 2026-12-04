@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.0';
-import * as i18n from './i18n.js?v=1.3.0';
+import * as core from './core.js?v=1.3.1';
+import * as i18n from './i18n.js?v=1.3.1';
 import {
   esc,
   pct,
@@ -19,7 +19,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.0';
+} from './shared.js?v=1.3.1';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -272,14 +272,12 @@ function playerCardHtml(d, i, wins, scored, removable) {
     : '';
 
   const titles = core.computePlayerTitles(d.matches, d.groups, d.profile, t);
-  const titlesHtml = titles.length
-    ? `<div class="player-titles">${titles
-        .map(
-          (x) =>
-            `<span class="title-badge ${x.type}" title="${esc(x.desc)}"><span class="title-icon">${x.icon}</span><span class="title-name">${esc(x.name)}</span></span>`,
-        )
-        .join('')}</div>`
-    : '';
+  const titlesHtml = `<div class="player-titles">${titles
+    .map(
+      (x) =>
+        `<span class="title-badge ${x.type}" title="${esc(x.desc)}"><span class="title-icon">${x.icon}</span><span class="title-name">${esc(x.name)}</span></span>`,
+    )
+    .join('')}</div>`;
 
   const removeBtn = removable
     ? `<button type="button" class="cmp-remove-btn" data-remove-idx="${i}" title="${esc(t('cmpRemovePlayer'))}" aria-label="${esc(t('cmpRemovePlayer'))}">✕</button>`

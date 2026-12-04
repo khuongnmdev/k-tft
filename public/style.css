@@ -1999,7 +1999,8 @@ tbody tr.dim { opacity: 0.45; }
 .cmp-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 16px;
+  column-gap: 16px;
+  row-gap: 12px;
   align-items: stretch;
 }
 .cmp-head.cmp-head-3 {
@@ -2008,9 +2009,10 @@ tbody tr.dim { opacity: 0.45; }
 .cmp-player {
   position: relative;
   border-top: 3px solid var(--side);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-items: start;
 }
 .cmp-remove-btn {
   position: absolute;
@@ -2043,9 +2045,25 @@ tbody tr.dim { opacity: 0.45; }
 .cmp-player .player-id { min-width: 0; max-width: none; }
 .cmp-player h1 a { color: inherit; text-decoration: none; }
 .cmp-player h1 a:hover { text-decoration: underline; }
-.cmp-player-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.cmp-score-line { color: var(--side); font-weight: 700; font-size: 14px; }
+.cmp-player-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  align-self: stretch;
+}
+.cmp-player-meta .playstyle-pill {
+  width: 100%;
+  flex: 1;
+}
+.cmp-player .player-titles {
+  margin-top: 0;
+  align-content: flex-start;
+}
+.cmp-score-line { color: var(--side); font-weight: 700; font-size: 14px; white-space: nowrap; }
 .cmp-vs {
+  grid-row: span 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2155,8 +2173,9 @@ tbody tr.dim { opacity: 0.45; }
   .meta-comp { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
   .meta-comp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: left; }
   .meta-unit .unit { width: 34px; height: 34px; }
-  .cmp-head, .cmp-head.cmp-head-3 { grid-template-columns: minmax(0, 1fr); }
-  .cmp-vs { flex-direction: row; gap: 14px; }
+  .cmp-head, .cmp-head.cmp-head-3 { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cmp-player { display: flex; flex-direction: column; gap: 12px; grid-row: auto; }
+  .cmp-vs { grid-row: auto; flex-direction: row; gap: 14px; }
   .cmp-row { grid-template-columns: minmax(0, 1fr) minmax(90px, 120px) minmax(0, 1fr); gap: 6px; }
   .cmp-row.cmp-row-3 { grid-template-columns: minmax(90px, 120px) repeat(3, minmax(0, 1fr)); gap: 6px; }
   .cmp-val { padding: 8px 10px; font-size: 13px; }
