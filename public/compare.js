@@ -1,4 +1,4 @@
-// Compare page: two players' season stats side by side, from ?r1=&id1=&r2=&id2=&s=&q=
+// Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
 import * as core from './core.js?v=1.2.0';
 import * as i18n from './i18n.js?v=1.2.0';
 import {
@@ -12,6 +12,7 @@ import {
   getComps,
   profileQuery,
   fetchCurrentSet,
+  syncCachedPlayer,
   playerUrl,
   compareUrl,
   PLAYSTYLE_ICONS,
@@ -23,12 +24,13 @@ import {
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
 
-// The first two slots of the player page's palette: blue for the left player, orange for the right.
-const SIDE = ['#3987e5', '#d95926'];
+// First three slots of the player page's palette: blue, orange, emerald.
+const SIDE = ['#3987e5', '#d95926', '#199e70'];
 const GRID = '#2c2c2a';
 const GRID_STRONG = '#45443f';
 const SURFACE = '#1a1a19';
 const TEXT2 = '#c3c2b7';
+const playerKey = (p) => `${p.region}|${p.name}#${p.tag}`.toLowerCase();
 
 const SECTIONS = ['cmp-head', 'cmp-stats-section', 'cmp-charts', 'cmp-common-section', 'cmp-top-section', 'cmp-mastery-section'];
 
@@ -58,6 +60,7 @@ function showSections(show) {
 function applyTranslations() {
   document.documentElement.lang = i18n.getLang();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
 }
 
 const riotId = (d) => {
@@ -69,14 +72,14 @@ const riotId = (d) => {
 
 function readUrl() {
   const sp = new URLSearchParams(location.search);
-  state.players = [1, 2].map((i) => core.parsePlayerInput(sp.get(`id${i}`) ?? '', sp.get(`r${i}`) || 'vn')).filter(Boolean);
+  state.players = [1, 2, 3].map((i) => core.parsePlayerInput(sp.get(`id${i}`) ?? '', sp.get(`r${i}`) || 'vn')).filter(Boolean);
   const s = sp.get('s');
   state.set = /^TFTSet\d+(_\d+)?$/.test(s ?? '') ? s : null;
   if (['1100', 'all'].includes(sp.get('q'))) state.queue = sp.get('q');
 }
 
 function syncUrl() {
-  const url = new URL(compareUrl(state.players[0], state.players[1], { set: state.set, queue: state.queue }));
+  const url = new URL(compareUrl(state.players, { set: state.set, queue: state.queue }));
   const lang = new URLSearchParams(location.search).get('lang');
   if (lang) url.searchParams.set('lang', lang);
   history.replaceState(null, '', url);
@@ -88,11 +91,10 @@ function syncUrl() {
 const userError = (msg) => Object.assign(new Error(msg), { userFacing: true });
 
 async function load() {
-  const label = (p) => `${p.name}#${p.tag}`;
-  const [a, b] = state.players;
+  const names = state.players.map((p) => `${p.name}#${p.tag}`).join(' vs ');
   state.currentSet ??= await fetchCurrentSet();
   const wanted = state.set ?? state.currentSet;
-  setStatus(t('cmpLoading', { season: wanted ? `${core.setLabel(wanted)} ` : '', a: label(a), b: label(b) }));
+  setStatus(t('cmpLoading', { season: wanted ? `${core.setLabel(wanted)} ` : '', names }));
   $('season').disabled = true;
 
   try {
@@ -117,6 +119,7 @@ async function load() {
     state.mode = clusters.length ? 'cluster' : 'traitCarry';
     state.set = set;
     state.sides = profiles.map((profile, i) => {
+      syncCachedPlayer(state.players[i], profile, { loadedSet: set, currentSet: state.currentSet });
       const all = core.processProfile(profile, state.lk, set);
       core.classify(all, state.mode, clusters, t);
       return { player: state.players[i], profile, all };
@@ -202,12 +205,15 @@ const STATS = [
 function statRows(sides) {
   return STATS.map((st) => {
     const vals = sides.map(st.get);
-    let winner = -1;
-    if (st.better && vals.every((v) => v != null) && vals[0] !== vals[1]) {
-      const firstHigher = vals[0] > vals[1];
-      winner = (st.better === 'high') === firstHigher ? 0 : 1;
+    const valid = vals.map((v, i) => ({ v, i })).filter((x) => x.v != null);
+    let winners = [];
+    if (st.better && valid.length >= 2) {
+      const bestVal = st.better === 'high' ? Math.max(...valid.map((x) => x.v)) : Math.min(...valid.map((x) => x.v));
+      if (!valid.every((x) => x.v === bestVal)) {
+        winners = valid.filter((x) => x.v === bestVal).map((x) => x.i);
+      }
     }
-    return { ...st, vals, winner, text: sides.map((d, i) => st.fmt(vals[i], d)) };
+    return { ...st, vals, winners, text: sides.map((d, i) => st.fmt(vals[i], d)) };
   });
 }
 
@@ -216,8 +222,11 @@ function statRows(sides) {
 function render() {
   const sides = state.sides.map(sideData);
   const rows = statRows(sides);
+  const addBtn = $('add-player');
+  if (addBtn) addBtn.hidden = state.players.length >= 3;
   renderHead(sides, rows);
-  renderStats(rows);
+  renderStats(sides, rows);
+  renderSeasonRankChart(sides);
   renderLpChart(sides);
   renderPlaceChart(sides);
   renderCommon(sides);
@@ -229,12 +238,12 @@ function render() {
 }
 
 function updateMeta(sides) {
-  const [a, b] = sides.map((d) => `${d.name}#${d.tag}`);
-  document.title = t('cmpPageTitle', { a, b });
-  document.querySelector('meta[name="description"]')?.setAttribute('content', t('cmpPageDesc', { a, b, season: core.setLabel(state.set) }));
+  const names = sides.map((d) => `${d.name}#${d.tag}`).join(' vs ');
+  document.title = t('cmpPageTitle', { names });
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('cmpPageDesc', { names, season: core.setLabel(state.set) }));
 }
 
-function playerCardHtml(d, i, wins, scored) {
+function playerCardHtml(d, i, wins, scored, removable) {
   const tier = core.getRankTier(d.ranked.rating_text, d.ranked.rating_numeric);
   const icon = d.profile.summoner?.profile_icon_id ?? 29;
   const queueLabel = state.queue === 'all' ? t('queueAll') : t('queueRanked');
@@ -272,8 +281,13 @@ function playerCardHtml(d, i, wins, scored) {
         .join('')}</div>`
     : '';
 
+  const removeBtn = removable
+    ? `<button type="button" class="cmp-remove-btn" data-remove-idx="${i}" title="${esc(t('cmpRemovePlayer'))}" aria-label="${esc(t('cmpRemovePlayer'))}">✕</button>`
+    : '';
+
   return `
     <article class="card cmp-player" style="--side:${SIDE[i]}">
+      ${removeBtn}
       <div class="cmp-player-top">
         <img class="cmp-avatar" src="https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${icon}.jpg" onerror="this.onerror=null;this.src='favicon.svg'" alt="">
         <div class="player-id">
@@ -295,19 +309,45 @@ function playerCardHtml(d, i, wins, scored) {
 }
 
 function renderHead(sides, rows) {
-  const scored = rows.filter((r) => r.winner >= 0).length;
-  const wins = [0, 1].map((i) => rows.filter((r) => r.winner === i).length);
-  $('cmp-head').innerHTML = `
-    ${playerCardHtml(sides[0], 0, wins[0], scored)}
-    <div class="cmp-vs">
-      <span class="cmp-vs-label">${t('compareVs')}</span>
-      <span class="cmp-vs-score"><span style="color:${SIDE[0]}">${wins[0]}</span> – <span style="color:${SIDE[1]}">${wins[1]}</span></span>
-    </div>
-    ${playerCardHtml(sides[1], 1, wins[1], scored)}`;
+  const scored = rows.filter((r) => r.winners.length > 0).length;
+  const wins = sides.map((_, i) => rows.filter((r) => r.winners.includes(i)).length);
+  const headEl = $('cmp-head');
+  const isThree = sides.length >= 3;
+  headEl.classList.toggle('cmp-head-3', isThree);
+  if (isThree) {
+    headEl.innerHTML = sides.map((d, i) => playerCardHtml(d, i, wins[i], scored, true)).join('');
+  } else {
+    headEl.innerHTML = `
+      ${playerCardHtml(sides[0], 0, wins[0], scored, false)}
+      <div class="cmp-vs">
+        <span class="cmp-vs-label">${t('compareVs')}</span>
+        <span class="cmp-vs-score"><span style="color:${SIDE[0]}">${wins[0]}</span> – <span style="color:${SIDE[1]}">${wins[1]}</span></span>
+      </div>
+      ${playerCardHtml(sides[1], 1, wins[1], scored, false)}`;
+  }
 }
 
-function renderStats(rows) {
-  const cls = (r, i) => (r.winner < 0 ? '' : r.winner === i ? 'better' : 'worse');
+function renderStats(sides, rows) {
+  const cls = (r, i) => (!r.winners.length ? '' : r.winners.includes(i) ? 'better' : 'worse');
+  if (sides.length >= 3) {
+    const header = `
+      <div class="cmp-row cmp-row-3 cmp-row-head">
+        <div class="cmp-label">${esc(t('cmpStatCol'))}</div>
+        ${sides.map((d, i) => `<div class="cmp-val-head"><span class="dot" style="background:${SIDE[i]};display:inline-block"></span> ${esc(d.name)}</div>`).join('')}
+      </div>`;
+    $('cmp-stats').innerHTML =
+      header +
+      rows
+        .map(
+          (r) => `
+        <div class="cmp-row cmp-row-3">
+          <div class="cmp-label">${esc(t(r.key))}</div>
+          ${sides.map((_, i) => `<div class="cmp-val ${cls(r, i)}">${r.text[i]}</div>`).join('')}
+        </div>`,
+        )
+        .join('');
+    return;
+  }
   $('cmp-stats').innerHTML = rows
     .map(
       (r) => `
@@ -342,6 +382,83 @@ const tooltipStyle = {
 function draw(id, config) {
   charts[id]?.destroy();
   charts[id] = new Chart($(id), config);
+}
+
+function renderSeasonRankChart(sides) {
+  const card = $('cmp-season-rank-card');
+  const histories = sides.map((d) => core.extractSeasonHistory(d.profile, state.set));
+  const timeline = core.buildSeasonTimeline(histories, state.currentSet ?? state.set);
+  if (!timeline.length) {
+    if (card) card.hidden = true;
+    charts['season-rank-chart']?.destroy();
+    delete charts['season-rank-chart'];
+    return;
+  }
+  if (card) card.hidden = false;
+  $('season-rank-legend').innerHTML = legendHtml(sides);
+
+  const maps = histories.map((list) => new Map(list.map((h) => [h.set, h])));
+  const allYs = histories.flat().map((h) => h.ratingNumeric);
+  const yMin = allYs.length ? Math.max(0, Math.floor((Math.min(...allYs) - 100) / 400) * 400) : 0;
+  const yMax = allYs.length ? Math.ceil((Math.max(...allYs) + 100) / 400) * 400 : 2800;
+  const stepSize = yMax - yMin <= 1200 ? 100 : yMax - yMin <= 2000 ? 200 : 400;
+
+  draw('season-rank-chart', {
+    type: 'line',
+    data: {
+      labels: timeline.map(core.setLabel),
+      datasets: sides.map((d, i) => ({
+        label: d.name,
+        data: timeline.map((s) => maps[i].get(s)?.ratingNumeric ?? null),
+        borderColor: SIDE[i],
+        backgroundColor: SIDE[i],
+        borderWidth: 2.5,
+        tension: 0.15,
+        spanGaps: true,
+        segment: {
+          borderDash: (ctx) => (ctx.p0.skip || ctx.p1.skip ? [5, 5] : undefined),
+        },
+        pointRadius: (c) => (maps[i].has(timeline[c.dataIndex]) ? 4.5 : 0),
+        pointHoverRadius: 7,
+        pointBorderColor: SURFACE,
+        pointBorderWidth: 1.5,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 200 },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 },
+        },
+        y: {
+          min: yMin,
+          max: yMax,
+          ticks: { stepSize, callback: (v) => core.ratingTickLabel(v) },
+          grid: { color: (c) => (c.tick.value % 400 === 0 ? GRID_STRONG : GRID) },
+        },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          ...tooltipStyle,
+          filter: (item) => item.raw != null,
+          callbacks: {
+            title: (items) => core.setLabel(timeline[items[0].dataIndex]),
+            label: (item) => {
+              const h = maps[item.datasetIndex].get(timeline[item.dataIndex]);
+              if (!h) return '';
+              const extra = h.games != null ? ` (${t('seasonRankTooltipGames', { n: h.games })})` : '';
+              return ` ${item.dataset.label}: ${h.ratingText}${extra}`;
+            },
+          },
+        },
+      },
+    },
+  });
 }
 
 function renderLpChart(sides) {
@@ -448,10 +565,19 @@ function colHead(d, i) {
 
 function renderCommon(sides) {
   const byKey = sides.map((d) => new Map(d.groups.map((g) => [g.key, g])));
-  const common = [...byKey[0].keys()]
-    .filter((k) => byKey[1].has(k))
-    .map((k) => [byKey[0].get(k), byKey[1].get(k)])
-    .sort((x, y) => y[0].games + y[1].games - (x[0].games + x[1].games))
+  const allKeys = new Set();
+  for (const m of byKey) for (const k of m.keys()) allKeys.add(k);
+
+  const common = [...allKeys]
+    .map((k) => {
+      const entries = byKey.map((m) => m.get(k) ?? null);
+      const played = entries.filter(Boolean);
+      if (played.length < 2) return null;
+      const totalGames = played.reduce((sum, g) => sum + g.games, 0);
+      return { entries, playedCount: played.length, totalGames, sample: played[0] };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.playedCount - a.playedCount || b.totalGames - a.totalGames)
     .slice(0, 12);
 
   const mode = `${t('groupByLabel')}: ${t(state.mode === 'cluster' ? 'groupCluster' : 'groupTraitCarry')}`;
@@ -461,12 +587,21 @@ function renderCommon(sides) {
     return;
   }
 
-  const cells = (g, other) => {
-    const better = (v, w, lowWins) => (v != null && w != null && v !== w && (lowWins ? v < w : v > w) ? 'cmp-win' : '');
+  const bestOf = (vals, lowWins) => {
+    const valid = vals.filter((v) => v != null);
+    if (valid.length < 2) return null;
+    const best = lowWins ? Math.min(...valid) : Math.max(...valid);
+    return valid.every((v) => v === best) ? null : best;
+  };
+
+  const cells = (g, bestAvg, bestTop4) => {
+    if (!g) {
+      return `<td class="cmp-side-start muted">—</td><td class="muted">—</td><td class="muted">—</td><td class="muted">—</td>`;
+    }
     return `
         <td class="cmp-side-start">${g.games}</td>
-        <td class="${better(g.avgPlace, other.avgPlace, true)}">${num(g.avgPlace)}</td>
-        <td class="${better(g.top4Rate, other.top4Rate)}">${pct(g.top4Rate)}</td>
+        <td class="${bestAvg != null && g.avgPlace === bestAvg ? 'cmp-win' : ''}">${num(g.avgPlace)}</td>
+        <td class="${bestTop4 != null && g.top4Rate === bestTop4 ? 'cmp-win' : ''}">${pct(g.top4Rate)}</td>
         <td class="${signCls(g.lpGames ? g.lpNet : null)}">${g.lpGames ? signed(g.lpNet) : '—'}</td>`;
   };
   const sub = `<th>${t('thGames')}</th><th>${t('thAvgPlace')}</th><th>${t('thTop4')}</th><th>${t('thLpNet')}</th>`;
@@ -478,25 +613,28 @@ function renderCommon(sides) {
           <th class="left" rowspan="2">${t('thComp')}</th>
           ${sides.map((d, i) => `<th colspan="4" class="cmp-side-start"><span class="dot" style="background:${SIDE[i]};display:inline-block"></span> ${esc(d.name)}</th>`).join('')}
         </tr>
-        <tr>${sub}${sub}</tr>
+        <tr>${sides.map(() => sub).join('')}</tr>
       </thead>
       <tbody>
         ${common
-          .map(
-            ([a, b]) => `
+          .map(({ entries, sample }) => {
+            const bestAvg = bestOf(entries.map((g) => g?.avgPlace ?? null), true);
+            const bestTop4 = bestOf(entries.map((g) => g?.top4Rate ?? null), false);
+            return `
         <tr>
-          <td class="left"><div class="comp-cell"><div class="comp-name">${esc(a.label)}</div><div class="units">${unitsHtml(a.coreUnits)}</div></div></td>
-          ${cells(a, b)}
-          ${cells(b, a)}
-        </tr>`,
-          )
+          <td class="left"><div class="comp-cell"><div class="comp-name">${esc(sample.label)}</div><div class="units">${unitsHtml(sample.coreUnits)}</div></div></td>
+          ${entries.map((g) => cells(g, bestAvg, bestTop4)).join('')}
+        </tr>`;
+          })
           .join('')}
       </tbody>
     </table>`;
 }
 
 function renderTop(sides) {
-  $('cmp-top').innerHTML = sides
+  const el = $('cmp-top');
+  el.classList.toggle('cmp-columns-3', sides.length >= 3);
+  el.innerHTML = sides
     .map(
       (d, i) => `
       <div class="cmp-col">
@@ -527,7 +665,9 @@ function renderTop(sides) {
 }
 
 function renderMastery(sides) {
-  $('cmp-mastery').innerHTML = sides
+  const el = $('cmp-mastery');
+  el.classList.toggle('cmp-columns-3', sides.length >= 3);
+  el.innerHTML = sides
     .map(
       (d, i) => `
       <div class="cmp-col">
@@ -567,9 +707,62 @@ function init() {
     load();
   });
   $('swap').addEventListener('click', () => {
-    state.players.reverse();
-    state.sides.reverse();
-    if (state.sides.length) render();
+    if (state.players.length >= 2) {
+      state.players.push(state.players.shift());
+      if (state.sides.length === state.players.length) {
+        state.sides.push(state.sides.shift());
+        render();
+      }
+    }
+  });
+
+  // Add 3rd player modal
+  const addModal = $('add-player-modal');
+  const addRegion = $('add-player-region');
+  if (addRegion) {
+    addRegion.innerHTML = core.REGIONS.map((r) => `<option value="${r.slug}">${r.label}</option>`).join('');
+    addRegion.value = state.players[0]?.region || 'vn';
+  }
+  $('add-player')?.addEventListener('click', () => {
+    if (state.players.length >= 3 || !addModal) return;
+    $('add-player-input').value = '';
+    $('add-player-status').hidden = true;
+    if (addRegion) addRegion.value = state.players[0]?.region || 'vn';
+    addModal.showModal();
+    $('add-player-input').focus();
+  });
+  $('add-player-close')?.addEventListener('click', () => addModal?.close());
+  addModal?.addEventListener('click', (e) => {
+    if (e.target === addModal) addModal.close();
+  });
+  $('add-player-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const statusEl = $('add-player-status');
+    const p = core.parsePlayerInput($('add-player-input').value, addRegion?.value || state.players[0]?.region || 'vn');
+    if (!p) {
+      statusEl.hidden = false;
+      statusEl.textContent = t('invalidInput');
+      return;
+    }
+    if (state.players.some((x) => playerKey(x) === playerKey(p))) {
+      statusEl.hidden = false;
+      statusEl.textContent = t('cmpDuplicatePlayer');
+      return;
+    }
+    state.players.push(p);
+    addModal.close();
+    load();
+  });
+
+  // Remove a player when comparing 3
+  $('cmp-head').addEventListener('click', (e) => {
+    const btn = e.target.closest('.cmp-remove-btn');
+    if (!btn || state.players.length <= 2) return;
+    const idx = Number(btn.dataset.removeIdx);
+    if (isNaN(idx) || idx < 0 || idx >= state.players.length) return;
+    state.players.splice(idx, 1);
+    state.sides.splice(idx, 1);
+    render();
   });
   $('copy-link').addEventListener('click', async (e) => {
     const btn = e.currentTarget;

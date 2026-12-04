@@ -162,6 +162,116 @@ export async function fetchCurrentSet() {
   return /^\d+$/.test(major) ? `TFTSet${major}` : null;
 }
 
+export const FAVORITES_KEY = 'k-tft:favorites';
+export const RECENT_SEARCHES_KEY = 'k-tft:recent-players';
+
+const pKey = (p) => `${p.region}|${p.name}#${p.tag}`.toLowerCase();
+
+// Picks the player's standing for the current (live) season rather than whichever past set is being viewed.
+export function currentSeasonRanked(profile, { loadedSet = null, currentSet = null } = {}) {
+  const targetSet = currentSet ?? loadedSet;
+  if (!currentSet || !loadedSet || loadedSet === currentSet) {
+    const r = profile?.ranked ?? null;
+    const rank = r?.rating_text || null;
+    return {
+      known: true,
+      rank,
+      rankTier: rank ? core.getRankTier(rank, r?.rating_numeric) : 'unranked',
+      games: r?.num_games ?? null,
+      set: targetSet,
+    };
+  }
+  const hist = profile?.rating_history?.[currentSet]?.[core.RANKED_QUEUE] ?? profile?.rating_history?.[currentSet]?.[String(core.RANKED_QUEUE)] ?? null;
+  if (hist) {
+    const rank = hist.rating_text || null;
+    return {
+      known: true,
+      rank,
+      rankTier: rank ? core.getRankTier(rank, hist.rating_numeric) : 'unranked',
+      games: hist.num_games ?? null,
+      set: currentSet,
+    };
+  }
+  return { known: false, rank: null, rankTier: 'unranked', games: null, set: currentSet };
+}
+
+// Keeps cached favorites and recent searches in sync whenever fresh profile data arrives.
+export function syncCachedPlayer(player, profile, { loadedSet = null, currentSet = null } = {}) {
+  if (!player || !profile) return { favUpdated: false, recentUpdated: false };
+  const key = pKey(player);
+  const riotId = profile.summoner?.riot_id;
+  let name = player.name;
+  let tag = player.tag;
+  if (riotId && riotId.includes('#')) {
+    const cut = riotId.lastIndexOf('#');
+    const n = riotId.slice(0, cut).trim();
+    const tTag = riotId.slice(cut + 1).trim();
+    if (n && tTag && n.toLowerCase() === player.name.toLowerCase() && tTag.toLowerCase() === player.tag.toLowerCase()) {
+      name = n;
+      tag = tTag;
+    }
+  }
+  const icon = profile.summoner?.profile_icon_id ?? null;
+  const cur = currentSeasonRanked(profile, { loadedSet, currentSet });
+
+  let favUpdated = false;
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw) {
+      const list = JSON.parse(raw);
+      if (Array.isArray(list)) {
+        const next = list.map((f) => {
+          if (pKey(f) !== key) return f;
+          favUpdated = true;
+          const isStaleSeason = !cur.known && currentSet && f.set !== currentSet;
+          return {
+            ...f,
+            name,
+            tag,
+            icon: icon ?? f.icon ?? null,
+            rank: cur.known ? cur.rank : isStaleSeason ? null : f.rank ?? null,
+            rankTier: cur.known ? cur.rankTier : isStaleSeason ? 'unranked' : f.rankTier ?? 'unranked',
+            games: cur.known ? cur.games : isStaleSeason ? null : f.games ?? null,
+            set: cur.known ? cur.set : f.set ?? null,
+          };
+        });
+        if (favUpdated) localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      }
+    }
+  } catch {
+    /* storage unavailable */
+  }
+
+  let recentUpdated = false;
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+    if (raw) {
+      const list = JSON.parse(raw);
+      if (Array.isArray(list)) {
+        const next = list.map((x) => {
+          if (pKey(x) !== key) return x;
+          recentUpdated = true;
+          const isStaleSeason = !cur.known && currentSet && x.set !== currentSet;
+          return {
+            ...x,
+            name,
+            tag,
+            icon: icon ?? x.icon ?? null,
+            rating: cur.known ? cur.rank : isStaleSeason ? null : x.rating ?? null,
+            games: cur.known ? cur.games : isStaleSeason ? null : x.games ?? null,
+            set: cur.known ? cur.set : x.set ?? null,
+          };
+        });
+        if (recentUpdated) localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      }
+    }
+  } catch {
+    /* storage unavailable */
+  }
+
+  return { favUpdated, recentUpdated };
+}
+
 // ---------- page links ----------
 
 export function playerUrl(p, set = null) {
@@ -172,13 +282,17 @@ export function playerUrl(p, set = null) {
   return url.toString();
 }
 
-export function compareUrl(a, b, { set = null, queue = '1100' } = {}) {
+export function compareUrl(playersOrA, bOrOpts, maybeOpts) {
+  const isArr = Array.isArray(playersOrA);
+  const players = (isArr ? playersOrA : [playersOrA, bOrOpts]).filter(Boolean).slice(0, 3);
+  const { set = null, queue = '1100' } = (isArr ? bOrOpts : maybeOpts) ?? {};
   const url = new URL('compare.html', location.href);
   const sp = url.searchParams;
-  sp.set('r1', a.region);
-  sp.set('id1', `${a.name}#${a.tag}`);
-  sp.set('r2', b.region);
-  sp.set('id2', `${b.name}#${b.tag}`);
+  players.forEach((p, idx) => {
+    const n = idx + 1;
+    sp.set(`r${n}`, p.region);
+    sp.set(`id${n}`, `${p.name}#${p.tag}`);
+  });
   if (set) sp.set('s', set);
   if (queue !== '1100') sp.set('q', queue);
   return url.toString();

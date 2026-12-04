@@ -13,6 +13,8 @@ import {
   profileQuery,
   fetchPatch,
   fetchCurrentSet,
+  currentSeasonRanked,
+  syncCachedPlayer,
   compareUrl,
   PLAYSTYLE_ICONS,
   unitsHtml,
@@ -234,7 +236,9 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
     $('group-mode').querySelector('option[value="cluster"]').disabled = state.clusters.length === 0;
     $('group-mode').value = effectiveMode();
 
+    syncCachedPlayer(player, profile, { loadedSet: wanted, currentSet: state.currentSet });
     remember(player);
+    refreshStaleFavorites(player);
     setStatus(state.all.length ? null : t('noMatchesInSeason', { season: core.setLabel(wanted) }));
     render();
   } catch (err) {
@@ -342,6 +346,7 @@ function saveRecentSearch(player) {
       icon: player.icon ?? null,
       rating: player.rating ?? null,
       games: player.games ?? null,
+      set: player.set ?? null,
       time: Date.now(),
     });
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(list.slice(0, 8)));
@@ -408,13 +413,16 @@ function toggleFavorite(player) {
   if (list.some((p) => playerKey(p) === key)) {
     list = list.filter((p) => playerKey(p) !== key);
   } else {
-    const ranked = state.profile?.ranked;
+    const cur = currentSeasonRanked(state.profile, { loadedSet: state.set, currentSet: state.currentSet });
     list.push({
       region: player.region,
       name: player.name,
       tag: player.tag,
-      rank: ranked?.rating_text,
-      rankTier: core.getRankTier(ranked?.rating_text, ranked?.rating_numeric),
+      icon: state.profile?.summoner?.profile_icon_id ?? null,
+      rank: cur.rank,
+      rankTier: cur.rankTier,
+      games: cur.games,
+      set: cur.set,
     });
   }
   saveFavorites(list);
@@ -425,6 +433,29 @@ function toggleFavorite(player) {
     starBtn.classList.toggle('pinned', pinned);
     starBtn.textContent = pinned ? '★' : '☆';
     starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
+  }
+}
+
+let refreshedFavoritesSet = null;
+
+// Silently refreshes pinned players whose cached rank is from a previous season.
+function refreshStaleFavorites(skipPlayer = null) {
+  const curSet = state.currentSet;
+  if (!curSet || refreshedFavoritesSet === curSet) return;
+  refreshedFavoritesSet = curSet;
+  const skipKey = skipPlayer ? playerKey(skipPlayer) : null;
+  const stale = getFavorites().filter((f) => f.set !== curSet && playerKey(f) !== skipKey);
+  if (!stale.length) return;
+
+  for (const fav of stale) {
+    api(`/api/profile?${profileQuery(fav)}&set=${curSet}`)
+      .then((profile) => {
+        const { favUpdated } = syncCachedPlayer(fav, profile, { loadedSet: curSet, currentSet: curSet });
+        if (favUpdated) renderFavoritesBar();
+      })
+      .catch(() => {
+        /* ignore background refresh failures */
+      });
   }
 }
 
@@ -464,13 +495,15 @@ function remember(p) {
   } catch {
     /* storage unavailable */
   }
+  const cur = currentSeasonRanked(state.profile, { loadedSet: state.set, currentSet: state.currentSet });
   saveRecentSearch({
     region: p.region,
     name: p.name,
     tag: p.tag,
     icon: state.profile?.summoner?.profile_icon_id,
-    rating: state.profile?.ranked?.rating_text,
-    games: state.profile?.ranked?.num_games,
+    rating: cur.rank,
+    games: cur.games,
+    set: cur.set,
   });
 }
 
@@ -512,11 +545,13 @@ function switchTab(tab) {
 
   const isProfile = tab === 'profile';
   const hasData = state.all.length > 0;
+  const hasSeasonHistory = core.extractSeasonHistory(state.profile, state.set).length > 0;
 
   $('placement-section').hidden = !isProfile || !hasData;
   $('controls').hidden = !isProfile || !hasData;
   $('comps-section').hidden = !isProfile || !hasData;
   $('charts').hidden = !isProfile || !hasData;
+  $('season-rank-section').hidden = !isProfile || !hasSeasonHistory;
   $('mastery-section').hidden = !isProfile || !hasData;
   $('matches-section').hidden = !isProfile || !hasData;
 
@@ -557,6 +592,7 @@ function render() {
   renderPlacementDistribution(matches);
   renderTable(groups);
   renderSelectionViews(matches, groups);
+  renderSeasonRankChart();
   renderMastery(matches);
   renderMetaTierList();
   switchTab(state.activeTab || 'profile');
@@ -1012,6 +1048,140 @@ function baseOptions(extra = {}) {
 function draw(id, config) {
   charts[id]?.destroy();
   charts[id] = new Chart($(id), config);
+}
+
+function renderSeasonRankChart() {
+  const sec = $('season-rank-section');
+  if (!sec) return;
+  const history = core.extractSeasonHistory(state.profile, state.set);
+  if (!history.length) {
+    sec.hidden = true;
+    charts['season-rank-chart']?.destroy();
+    delete charts['season-rank-chart'];
+    return;
+  }
+  sec.hidden = state.activeTab !== 'profile';
+
+  const first = history[0];
+  const peak = history.reduce((best, h) => {
+    const val = h.peakNumeric ?? h.ratingNumeric;
+    const bestVal = best.peakNumeric ?? best.ratingNumeric;
+    return val > bestVal ? h : best;
+  }, history[0]);
+  const peakDisplay = peak.peakText || peak.ratingText;
+  const peakTier = core.getRankTier(peakDisplay, peak.peakNumeric ?? peak.ratingNumeric);
+
+  $('season-rank-summary').innerHTML = `
+    <div class="sr-pill">
+      <span class="sr-k">${t('seasonRankFirst')}</span>
+      <span class="sr-v">${esc(first.label)} · <span class="tier-${first.tier}">${esc(first.ratingText)}</span></span>
+    </div>
+    <div class="sr-pill">
+      <span class="sr-k">${t('seasonRankPeak')}</span>
+      <span class="sr-v"><span class="tier-${peakTier}">${esc(peakDisplay)}</span> <span class="muted">(${esc(peak.label)})</span></span>
+    </div>
+    <div class="sr-pill">
+      <span class="sr-k">${t('seasonRankCount')}</span>
+      <span class="sr-v">${t('seasonRankUnit', { n: history.length })}</span>
+    </div>`;
+
+  const timeline = core.buildSeasonTimeline([history], state.currentSet ?? state.set);
+  const bySet = new Map(history.map((h) => [h.set, h]));
+  const values = timeline.map((s) => bySet.get(s)?.ratingNumeric ?? null);
+  const ys = history.map((h) => h.ratingNumeric);
+  const minVal = Math.min(...ys);
+  const maxVal = Math.max(...ys);
+  const yMin = Math.max(0, Math.floor((minVal - 100) / 400) * 400);
+  const yMax = Math.ceil((maxVal + 100) / 400) * 400;
+  const stepSize = yMax - yMin <= 1200 ? 100 : yMax - yMin <= 2000 ? 200 : 400;
+
+  draw('season-rank-chart', {
+    type: 'line',
+    data: {
+      labels: timeline.map(core.setLabel),
+      datasets: [
+        {
+          data: values,
+          borderColor: '#3987e5',
+          backgroundColor: 'rgba(57, 135, 229, 0.08)',
+          fill: true,
+          borderWidth: 2.5,
+          tension: 0.15,
+          spanGaps: true,
+          segment: {
+            borderDash: (ctx) => (ctx.p0.skip || ctx.p1.skip ? [5, 5] : undefined),
+            borderColor: (ctx) => (ctx.p0.skip || ctx.p1.skip ? '#5c5b57' : '#3987e5'),
+          },
+          pointRadius: (c) => {
+            const set = timeline[c.dataIndex];
+            if (!bySet.has(set)) return 0;
+            return set === state.set ? 7 : 5;
+          },
+          pointHoverRadius: 8,
+          pointBackgroundColor: (c) => bySet.get(timeline[c.dataIndex])?.color ?? OTHER,
+          pointBorderColor: (c) => (timeline[c.dataIndex] === state.set ? '#f0efec' : SURFACE),
+          pointBorderWidth: (c) => (timeline[c.dataIndex] === state.set ? 2.5 : 1.5),
+        },
+      ],
+    },
+    options: baseOptions({
+      interaction: { mode: 'index', intersect: false },
+      onClick: (_e, els) => {
+        const idx = els[0]?.index;
+        if (idx == null) return;
+        const set = timeline[idx];
+        if (set && set !== state.set && state.seasons.has(set) && state.player) {
+          load(state.player, { set });
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { autoSkip: false, maxRotation: 45, minRotation: 0 },
+        },
+        y: {
+          min: yMin,
+          max: yMax,
+          ticks: { stepSize, callback: (v) => core.ratingTickLabel(v) },
+          grid: { color: (c) => (c.tick.value % 400 === 0 ? GRID_STRONG : GRID) },
+        },
+      },
+      plugins: {
+        ...baseOptions().plugins,
+        tooltip: {
+          ...baseOptions().plugins.tooltip,
+          filter: (item) => item.raw != null,
+          callbacks: {
+            title: (items) => {
+              const set = timeline[items[0].dataIndex];
+              return core.setLabel(set);
+            },
+            label: (item) => {
+              const h = bySet.get(timeline[item.dataIndex]);
+              return h ? ` ${h.ratingText}` : '';
+            },
+            labelColor: (item) => {
+              const h = bySet.get(timeline[item.dataIndex]);
+              const c = h?.color ?? OTHER;
+              return { backgroundColor: c, borderColor: c };
+            },
+            afterLabel: (item) => {
+              const h = bySet.get(timeline[item.dataIndex]);
+              if (!h) return [];
+              const lines = [];
+              if (h.peakText && h.peakText !== h.ratingText) {
+                lines.push(t('seasonRankTooltipPeak', { rank: h.peakText }));
+              }
+              if (h.games != null) {
+                lines.push(t('seasonRankTooltipGames', { n: h.games }));
+              }
+              return lines;
+            },
+          },
+        },
+      },
+    }),
+  });
 }
 
 function renderLpChart(matches, groups) {
@@ -1645,7 +1815,7 @@ function setupAutocomplete({ inputEl, dropdownEl, getRegion, onSelect, pinFavori
     if (!pinFavorites) return [];
     return getFavorites()
       .filter((f) => fold(f.name).includes(fold(name)) && fold(f.tag).startsWith(fold(tag)) && !isExcluded(f))
-      .map((f) => ({ region: f.region, name: f.name, tag: f.tag, rating: f.rank, pinned: true }));
+      .map((f) => ({ region: f.region, name: f.name, tag: f.tag, icon: f.icon, rating: f.rank, games: f.games, pinned: true }));
   }
 
   function itemHtml(item, idx, removable) {
@@ -1918,12 +2088,10 @@ function setupAutocomplete({ inputEl, dropdownEl, getRegion, onSelect, pinFavori
 const LANG_CONFIG = {
   vi: {
     label: 'Tiếng Việt',
-    emoji: '🇻🇳',
     svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>`,
   },
   en: {
     label: 'English',
-    emoji: '🇬🇧',
     svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 245 184L565 0h75v48l-245 184 245 184v64h-75L320 296 75 480H0v-48l245-184L0 64V0h75z"/><path fill="#C8102E" d="m424 288 216 162v30h-40L384 318zm176-288L384 162l40 30 216-162zM0 480l216-162-40-30L0 450zm0-440 216 162 40-30L40 10H0z"/><path fill="#FFF" d="M256 0h128v480H256zM0 176h640v128H0z"/><path fill="#C8102E" d="M280 0h80v480h-80zM0 200h640v80H0z"/></svg>`,
   },
 };
@@ -1934,14 +2102,12 @@ function setupLanguageDropdown() {
   const menu = $('lang-menu');
   const flagEl = $('current-lang-flag');
   const labelEl = $('current-lang-label');
-  const emojiEl = document.querySelector('.lang-btn .lang-emoji');
   const selectEl = $('lang-select');
   if (!dropdown || !btn || !menu) return;
 
   function updateUi(lang) {
     const cfg = LANG_CONFIG[lang] || LANG_CONFIG.vi;
     if (flagEl) flagEl.innerHTML = cfg.svg;
-    if (emojiEl) emojiEl.textContent = cfg.emoji;
     if (labelEl) labelEl.textContent = cfg.label;
     menu.querySelectorAll('.lang-opt').forEach((opt) => {
       const isSelected = opt.dataset.lang === lang;
@@ -1994,7 +2160,7 @@ function setupLanguageDropdown() {
   return { updateUi };
 }
 
-// ---------- Head-to-Head Compare 1v1 Modal ----------
+// ---------- Compare Modal (2-3 players) ----------
 
 function setupCompareModal() {
   const modal = $('compare-modal');
@@ -2007,8 +2173,9 @@ function setupCompareModal() {
     if (e.target === modal) modal.close();
   });
 
-  // A suggestion keeps its own region, which a typed Name#Tag would not carry.
-  let picked = null;
+  // Suggestions keep their own region, which a typed Name#Tag would not carry.
+  let picked1 = null;
+  let picked2 = null;
   setupAutocomplete({
     inputEl: $('compare-input'),
     dropdownEl: $('compare-dropdown'),
@@ -2016,7 +2183,17 @@ function setupCompareModal() {
     pinFavorites: true,
     exclude: () => state.player,
     onSelect: (p) => {
-      picked = p;
+      picked1 = p;
+    },
+  });
+  setupAutocomplete({
+    inputEl: $('compare-input-2'),
+    dropdownEl: $('compare-dropdown-2'),
+    getRegion: () => state.player?.region || 'vn',
+    pinFavorites: true,
+    exclude: () => state.player,
+    onSelect: (p) => {
+      picked2 = p;
     },
   });
 
@@ -2024,15 +2201,32 @@ function setupCompareModal() {
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     $('compare-dropdown').hidden = true;
-    const val = $('compare-input').value.trim();
-    const opp =
-      picked && val === `${picked.name}#${picked.tag}` ? picked : core.parsePlayerInput(val, state.player?.region || 'vn');
-    if (!opp) {
+    $('compare-dropdown-2').hidden = true;
+    const val1 = $('compare-input').value.trim();
+    const val2 = $('compare-input-2').value.trim();
+    const fallbackRegion = state.player?.region || 'vn';
+    const opp1 = picked1 && val1 === `${picked1.name}#${picked1.tag}` ? picked1 : core.parsePlayerInput(val1, fallbackRegion);
+    if (!opp1) {
       statusEl.hidden = false;
       statusEl.textContent = t('invalidInput');
       return;
     }
-    location.href = compareUrl(state.player, opp, { set: state.set, queue: state.queue });
+    const list = [state.player, opp1];
+    if (val2) {
+      const opp2 = picked2 && val2 === `${picked2.name}#${picked2.tag}` ? picked2 : core.parsePlayerInput(val2, fallbackRegion);
+      if (!opp2) {
+        statusEl.hidden = false;
+        statusEl.textContent = t('invalidInput');
+        return;
+      }
+      if (list.some((p) => playerKey(p) === playerKey(opp2))) {
+        statusEl.hidden = false;
+        statusEl.textContent = t('cmpDuplicatePlayer');
+        return;
+      }
+      list.push(opp2);
+    }
+    location.href = compareUrl(list, { set: state.set, queue: state.queue });
   });
 }
 
@@ -2040,7 +2234,9 @@ function openCompareModal() {
   const modal = $('compare-modal');
   if (!modal) return;
   $('compare-input').value = '';
+  $('compare-input-2').value = '';
   $('compare-dropdown').hidden = true;
+  $('compare-dropdown-2').hidden = true;
   $('compare-status').hidden = true;
   modal.showModal();
   $('compare-input').focus();

@@ -32,12 +32,14 @@ export function queueLabel(queueId, t = null) {
 export function setLabel(set) {
   const m = /^TFTSet(\d+)(?:_(\d+))?$/.exec(set ?? '');
   if (!m) return set ?? '';
-  return m[2] === '2' ? `Set ${m[1]}.5` : `Set ${m[1]}${m[2] ? `_${m[2]}` : ''}`;
+  return m[2] === '2' || m[2] === '5' ? `Set ${m[1]}.5` : `Set ${m[1]}${m[2] ? `_${m[2]}` : ''}`;
 }
 
 export function setOrder(set) {
   const m = /^TFTSet(\d+)(?:_(\d+))?$/.exec(set ?? '');
-  return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 10 : 0) : -1;
+  if (!m) return -1;
+  const sub = m[2] ? (m[2] === '2' || m[2] === '5' ? 0.5 : Number(m[2]) / 10) : 0;
+  return Number(m[1]) + sub;
 }
 
 const CDN = 'https://cdn.metatft.com/file/metatft';
@@ -63,6 +65,100 @@ export function ratingTickLabel(v) {
   if (v % 100 !== 0) return '';
   const tier = TIERS[Math.floor(v / 400)] ?? 'IRON';
   return `${TIER_SHORT[tier]} ${DIVS[Math.floor((v % 400) / 100)]}`;
+}
+
+export function parseRatingText(text) {
+  if (!text) return null;
+  const s = String(text).trim().toUpperCase();
+  if (!s || s === 'UNRANKED') return null;
+  const lpMatch = /(\d+)\s*LP/.exec(s) || /\s(\d+)$/.exec(s);
+  const lp = lpMatch ? Number(lpMatch[1]) : 0;
+  if (s.includes('CHALLENGER') || s.includes('GRANDMASTER') || s.includes('MASTER')) {
+    return 2800 + lp;
+  }
+  const tierIdx = TIERS.findIndex((t) => s.includes(t));
+  if (tierIdx < 0) return null;
+  let divIdx = 0;
+  if (/\bI\b/.test(s)) divIdx = 3;
+  if (/\bII\b/.test(s)) divIdx = 2;
+  if (/\bIII\b/.test(s)) divIdx = 1;
+  if (/\bIV\b/.test(s)) divIdx = 0;
+  return tierIdx * 400 + divIdx * 100 + Math.min(lp, 99);
+}
+
+// Extracts ranked standing across every TFT set recorded on the profile (from Set 1 onwards).
+export function extractSeasonHistory(profile, currentSet = null) {
+  const bySet = new Map();
+  const upsert = (rawSet, entry) => {
+    if (!/^TFTSet\d+(_\d+)?$/.test(rawSet ?? '') || !entry) return;
+    const set = rawSet.replace(/_5$/, '_2');
+    const ratingText = entry.rating_text ?? entry.rating ?? '';
+    const ratingNumeric =
+      typeof entry.rating_numeric === 'number' && entry.rating_numeric > 0
+        ? entry.rating_numeric
+        : parseRatingText(ratingText);
+    if (ratingNumeric == null) return;
+    const peakText = entry.peak_rating ?? null;
+    const peakNumeric =
+      typeof entry.peak_rating_numeric === 'number' && entry.peak_rating_numeric > 0
+        ? entry.peak_rating_numeric
+        : parseRatingText(peakText);
+    const tier = getRankTier(ratingText, ratingNumeric);
+    bySet.set(set, {
+      set,
+      label: setLabel(set),
+      ratingText: ratingText || ratingToText(ratingNumeric),
+      ratingNumeric,
+      peakText,
+      peakNumeric,
+      games: entry.num_games ?? entry.games ?? null,
+      tier,
+      color: TIER_COLORS[tier] ?? TIER_COLORS.unranked,
+    });
+  };
+
+  for (const [s, byQueue] of Object.entries(profile?.rating_history ?? {})) {
+    const entry = byQueue?.[RANKED_QUEUE] ?? byQueue?.[String(RANKED_QUEUE)];
+    upsert(s, entry);
+  }
+  const activeSet = currentSet ?? profile?.matches?.[0]?.tft_set ?? null;
+  if (activeSet && profile?.ranked) {
+    upsert(activeSet, profile.ranked);
+  }
+
+  return [...bySet.values()].sort((a, b) => setOrder(a.set) - setOrder(b.set));
+}
+
+// Canonical chronological TFT set list spanning from the earliest set in `histories` to the latest.
+export function buildSeasonTimeline(histories, currentSet = null) {
+  const allSets = new Set();
+  for (const list of histories) {
+    for (const h of list ?? []) allSets.add(h.set);
+  }
+  if (!allSets.size) return [];
+
+  const orders = [...allSets].map(setOrder).filter((n) => n > 0);
+  if (currentSet && setOrder(currentSet) > 0) orders.push(setOrder(currentSet));
+  const minOrd = Math.min(...orders);
+  const maxOrd = Math.max(...orders);
+  const maxMajor = Math.ceil(maxOrd);
+
+  const canonical = [];
+  for (let n = 1; n <= maxMajor; n++) {
+    canonical.push(`TFTSet${n}`);
+    // Mid-set .5 expansions existed from Set 3.5 through Set 9.5.
+    if (n >= 3 && n <= 9) canonical.push(`TFTSet${n}_2`);
+  }
+  for (const s of allSets) {
+    if (!canonical.includes(s)) canonical.push(s);
+  }
+
+  return canonical
+    .filter((s) => {
+      const ord = setOrder(s);
+      return ord >= minOrd && ord <= maxOrd;
+    })
+    .sort((a, b) => setOrder(a) - setOrder(b));
 }
 
 // ---------- Static lookups (units / traits / items) ----------

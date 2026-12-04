@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>So sánh 1v1 | k-tft</title>
-  <meta name="description" content="So sánh rank, tỉ lệ Top 4, Top 1, LP, đội hình và tướng tủ của hai kỳ thủ TFT.">
+  <title>So sánh kỳ thủ | k-tft</title>
+  <meta name="description" content="So sánh rank, tỉ lệ Top 4, Top 1, LP, lịch sử các mùa, đội hình và tướng tủ của 2–3 kỳ thủ TFT.">
   <meta name="robots" content="noindex, follow">
   <meta name="theme-color" content="#121211">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -27,7 +27,8 @@
           <option value="all" data-i18n="queueAll">Tất cả</option>
         </select>
       </label>
-      <button type="button" id="swap" class="ghost" data-i18n="cmpSwap">⇄ Đổi bên</button>
+      <button type="button" id="add-player" class="ghost" data-i18n="cmpAddPlayer">+ Thêm người thứ 3</button>
+      <button type="button" id="swap" class="ghost" data-i18n="cmpSwap">⇄ Đổi thứ tự</button>
       <button type="button" id="copy-link" class="ghost" data-i18n="copyLink">Sao chép link</button>
     </div>
   </header>
@@ -46,6 +47,14 @@
     </section>
 
     <section id="cmp-charts" class="charts" hidden>
+      <div class="card wide" id="cmp-season-rank-card">
+        <div class="card-head">
+          <h2 data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</h2>
+          <p class="hint" data-i18n="cmpSeasonRankHint">So sánh rank qua tất cả các mùa từ mùa đầu tiên của các kỳ thủ.</p>
+        </div>
+        <div class="cmp-legend legend" id="season-rank-legend"></div>
+        <div class="chart-box tall"><canvas id="season-rank-chart"></canvas></div>
+      </div>
       <div class="card wide">
         <div class="card-head">
           <h2 data-i18n="lpTitle">Leo rank theo thời gian</h2>
@@ -86,6 +95,24 @@
       <div id="cmp-mastery" class="cmp-columns"></div>
     </section>
   </main>
+
+  <!-- Add 3rd Player Modal -->
+  <dialog id="add-player-modal" class="modal">
+    <div class="modal-box modal-compare">
+      <div class="modal-head">
+        <h3 data-i18n="cmpAddModalTitle">Thêm kỳ thủ thứ 3</h3>
+        <button type="button" class="modal-close" id="add-player-close" aria-label="Close">✕</button>
+      </div>
+      <form id="add-player-form" class="compare-form" autocomplete="off">
+        <select id="add-player-region" aria-label="Server"></select>
+        <div class="search-input-wrap">
+          <input type="text" id="add-player-input" placeholder="Nhập Riot ID (Tên#Tag) hoặc link MetaTFT..." data-i18n-ph="playerPlaceholder" required autocomplete="off" spellcheck="false">
+        </div>
+        <button type="submit" class="primary-btn" data-i18n="cmpAddSubmit">Thêm vào so sánh</button>
+      </form>
+      <div id="add-player-status" class="compare-status" hidden></div>
+    </div>
+  </dialog>
 
   <script type="module" src="compare.js?v=1.2.0"></script>
   <script type="module" src="pwa.js"></script>

@@ -81,22 +81,17 @@
           <span class="lang-flag" id="current-lang-flag">
             <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
           </span>
-          <span class="lang-emoji">🇻🇳</span>
           <span class="lang-label" id="current-lang-label">Tiếng Việt</span>
           <span class="lang-arrow">▾</span>
         </button>
         <div class="lang-menu" id="lang-menu" role="listbox" hidden>
           <button type="button" class="lang-opt selected" data-lang="vi" role="option">
             <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
-            <span class="lang-emoji">🇻🇳</span>
             <span>Tiếng Việt</span>
-            <span class="lang-check" data-lang-check="vi">✓</span>
           </button>
           <button type="button" class="lang-opt" data-lang="en" role="option">
             <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 245 184L565 0h75v48l-245 184 245 184v64h-75L320 296 75 480H0v-48l245-184L0 64V0h75z"/><path fill="#C8102E" d="m424 288 216 162v30h-40L384 318zm176-288L384 162l40 30 216-162zM0 480l216-162-40-30L0 450zm0-440 216 162 40-30L40 10H0z"/><path fill="#FFF" d="M256 0h128v480H256zM0 176h640v128H0z"/><path fill="#C8102E" d="M280 0h80v480h-80zM0 200h640v80H0z"/></svg>
-            <span class="lang-emoji">🇬🇧</span>
             <span>English</span>
-            <span class="lang-check" data-lang-check="en">✓</span>
           </button>
         </div>
         <select id="lang-select" class="sr-only" aria-hidden="true" tabindex="-1">
@@ -222,6 +217,15 @@
       </div>
     </section>
 
+    <section id="season-rank-section" class="card" hidden>
+      <div class="card-head">
+        <h2 data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</h2>
+        <p class="hint" data-i18n="seasonRankHint">Biến động bậc xếp hạng từ mùa đầu tiên có dữ liệu đến hiện tại. Bấm một mùa để xem chi tiết.</p>
+      </div>
+      <div id="season-rank-summary" class="season-rank-summary"></div>
+      <div class="chart-box tall"><canvas id="season-rank-chart"></canvas></div>
+    </section>
+
     <section id="mastery-section" class="card" hidden>
       <div class="card-head">
         <h2 data-i18n="masteryHeading">Tướng gánh &amp; Trang bị trấn phái</h2>
@@ -273,19 +277,31 @@
     </section>
   </main>
 
-  <!-- Head-to-Head Compare Modal -->
+  <!-- Compare Modal (2-3 players) -->
   <dialog id="compare-modal" class="modal">
     <div class="modal-box modal-compare">
       <div class="modal-head">
-        <h3 data-i18n="compareModalTitle">So sánh kỳ thủ 1v1</h3>
+        <h3 data-i18n="compareModalTitle">So sánh kỳ thủ (2–3 người)</h3>
         <button type="button" class="modal-close" id="compare-close" aria-label="Close">✕</button>
       </div>
-      <form id="compare-form" class="compare-form" autocomplete="off">
-        <div class="search-input-wrap">
-          <input type="text" id="compare-input" placeholder="Nhập Riot ID đối thủ (Tên#Tag)..." data-i18n-ph="compareInputPlaceholder" required autocomplete="off" spellcheck="false">
-          <div id="compare-dropdown" class="autocomplete-dropdown" hidden></div>
+      <form id="compare-form" class="compare-form compare-form-multi" autocomplete="off">
+        <div class="compare-field">
+          <label for="compare-input" data-i18n="compareOpponent1">Đối thủ 1</label>
+          <div class="search-input-wrap">
+            <input type="text" id="compare-input" placeholder="Nhập Riot ID đối thủ 1 (Tên#Tag)..." data-i18n-ph="compareInputPlaceholder" required autocomplete="off" spellcheck="false">
+            <div id="compare-dropdown" class="autocomplete-dropdown" hidden></div>
+          </div>
         </div>
-        <button type="submit" class="primary-btn" data-i18n="compareSubmit">So sánh</button>
+        <div class="compare-field">
+          <label for="compare-input-2" data-i18n="compareOpponent2">Đối thủ 2 (tuỳ chọn)</label>
+          <div class="search-input-wrap">
+            <input type="text" id="compare-input-2" placeholder="Đối thủ 2 — tuỳ chọn (Tên#Tag)..." data-i18n-ph="compareInput2Placeholder" autocomplete="off" spellcheck="false">
+            <div id="compare-dropdown-2" class="autocomplete-dropdown" hidden></div>
+          </div>
+        </div>
+        <div class="compare-actions">
+          <button type="submit" class="primary-btn" data-i18n="compareSubmit">So sánh</button>
+        </div>
       </form>
       <div id="compare-status" class="compare-status" hidden></div>
     </div>
