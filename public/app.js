@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.5';
-import * as i18n from './i18n.js?v=1.3.5';
+import * as core from './core.js?v=1.3.6';
+import * as i18n from './i18n.js?v=1.3.6';
 import {
   esc,
   pct,
@@ -17,11 +17,12 @@ import {
   syncCachedPlayer,
   compareUrl,
   hydrateIcons,
+  setupMobileAutoHideHeader,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.5';
+} from './shared.js?v=1.3.6';
 
 const t = i18n.t;
 
@@ -565,6 +566,7 @@ function switchTab(tab) {
 function render() {
   applyTranslations();
   hydrateIcons();
+  setupMobileAutoHideHeader();
   const mode = effectiveMode();
   core.classify(state.all, mode, state.clusters, t);
   assignColors();
@@ -2180,6 +2182,7 @@ function setupLanguageDropdown() {
         i18n.setLang(chosen);
         applyTranslations();
   hydrateIcons();
+  setupMobileAutoHideHeader();
       }
       updateUi(chosen);
     }
@@ -2611,6 +2614,7 @@ function init() {
     langUi?.updateUi(newLang);
     applyTranslations();
   hydrateIcons();
+  setupMobileAutoHideHeader();
 
     if (state.set && state.player) {
       try {
@@ -2631,6 +2635,7 @@ function init() {
 
   applyTranslations();
   hydrateIcons();
+  setupMobileAutoHideHeader();
 
   $('region').innerHTML = core.REGIONS.map((r) => `<option value="${r.slug}">${r.label}</option>`).join('');
   $('group-mode').innerHTML = Object.entries(core.GROUP_MODES)

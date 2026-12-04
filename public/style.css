@@ -2257,9 +2257,19 @@ tbody tr.dim { opacity: 0.45; }
   main { padding: 10px 12px 32px; gap: 12px; }
   .card { padding: 14px 12px; }
 
-  /* Slim non-sticky compare topbar on mobile so Sticky Mini Strip owns top: 0 */
+  /* Auto-hide sticky topbar on mobile (scroll down hides, scroll up reveals) */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .topbar.topbar-hidden {
+    transform: translateY(-100%);
+    pointer-events: none;
+  }
   .topbar.cmp-topbar {
-    position: static;
     padding: 10px 12px;
     gap: 8px;
   }
@@ -2289,10 +2299,10 @@ tbody tr.dim { opacity: 0.45; }
     white-space: nowrap;
   }
 
-  /* Sticky 2-3 Player Mini Header pinned at top: 0 while scrolling */
+  /* Sticky 2-3 Player Mini Header sits under topbar when visible, glides to top: 0 when topbar hides */
   .cmp-sticky-strip:not([hidden]) {
     position: sticky;
-    top: 0;
+    top: var(--topbar-h, 0px);
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2301,6 +2311,10 @@ tbody tr.dim { opacity: 0.45; }
     background: rgba(18, 18, 17, 0.94);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
+    transition: top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.header-hidden .cmp-sticky-strip:not([hidden]) {
+    top: 0;
   }
   .cmp-sticky-strip.cmp-sticky-3:not([hidden]) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2748,4 +2762,8 @@ tbody tr.dim { opacity: 0.45; }
     gap: 6px;
   }
   .lobby-board-col .unit { width: 26px; height: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar, .cmp-sticky-strip { transition: none !important; }
 }

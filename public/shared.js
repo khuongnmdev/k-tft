@@ -1,13 +1,82 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.5';
-import * as i18n from './i18n.js?v=1.3.5';
-import { icon } from './icons.js?v=1.3.5';
+import * as core from './core.js?v=1.3.6';
+import * as i18n from './i18n.js?v=1.3.6';
+import { icon } from './icons.js?v=1.3.6';
 
 export { icon };
 export function hydrateIcons(root = document) {
   for (const el of root.querySelectorAll('[data-icon]')) {
     el.innerHTML = icon(el.dataset.icon);
   }
+}
+
+// Mobile headroom effect: hide sticky topbar when scrolling down, reveal when scrolling up.
+export function setupMobileAutoHideHeader() {
+  const header = document.querySelector('.topbar');
+  if (!header) return;
+
+  let lastY = window.scrollY;
+  let accum = 0;
+  let hidden = false;
+  let raf = 0;
+
+  const syncHeight = () => {
+    document.documentElement.style.setProperty('--topbar-h', `${header.offsetHeight}px`);
+  };
+  const setHidden = (next) => {
+    if (next === hidden) return;
+    hidden = next;
+    header.classList.toggle('topbar-hidden', hidden);
+    document.body.classList.toggle('header-hidden', hidden);
+  };
+
+  const onScroll = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const y = Math.max(0, window.scrollY);
+      if (window.innerWidth > 640) {
+        setHidden(false);
+        lastY = y;
+        accum = 0;
+        return;
+      }
+      const dy = y - lastY;
+      lastY = y;
+
+      // Never hide while interacting with search/menu inside the header or near top of page.
+      const menuOpen = !document.getElementById('lang-menu')?.hidden;
+      const activeInside = header.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT';
+      if (y <= 48 || menuOpen || activeInside) {
+        accum = 0;
+        setHidden(false);
+        return;
+      }
+
+      // Reset accumulator on direction reversal so small jitters don't flicker.
+      if ((dy > 0 && accum < 0) || (dy < 0 && accum > 0)) accum = 0;
+      accum += dy;
+
+      if (accum > 14 && y > header.offsetHeight + 16) {
+        setHidden(true);
+        accum = 0;
+      } else if (accum < -10) {
+        setHidden(false);
+        accum = 0;
+      }
+    });
+  };
+
+  syncHeight();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      syncHeight();
+      if (window.innerWidth > 640) setHidden(false);
+    },
+    { passive: true },
+  );
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.5';
-import * as i18n from './i18n.js?v=1.3.5';
+import * as core from './core.js?v=1.3.6';
+import * as i18n from './i18n.js?v=1.3.6';
 import {
   esc,
   pct,
@@ -19,11 +19,12 @@ import {
   compareUrl,
   icon,
   hydrateIcons,
+  setupMobileAutoHideHeader,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.5';
+} from './shared.js?v=1.3.6';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -857,6 +858,7 @@ function init() {
   });
   applyTranslations();
   hydrateIcons();
+  setupMobileAutoHideHeader();
   setupLangDropdown();
   readUrl();
   $('queue').value = state.queue;
