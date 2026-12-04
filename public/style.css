@@ -2044,6 +2044,7 @@ tbody tr.dim { opacity: 0.45; }
 .compare-add-row .search-input-wrap { flex: 1; min-width: 0; }
 .controls-toggle-btn { display: none; }
 .controls-extra { display: contents; }
+.comps-cards { display: none; }
 .cmp-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
 .cmp-toolbar-selects, .cmp-toolbar-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
 .cmp-toolbar label { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); }
@@ -2637,4 +2638,114 @@ tbody tr.dim { opacity: 0.45; }
     gap: 8px;
   }
   .share-actions button { width: 100%; }
+
+  /* Phase 3: Profile Comp Cards (replaces wide table on mobile with cross-filtering) */
+  #comps-section .table-wrap { display: none; }
+  .comps-cards {
+    display: grid;
+    gap: 10px;
+  }
+  .comp-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    display: grid;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, opacity 0.15s, background 0.15s;
+  }
+  .comp-card.selected {
+    border-color: var(--accent);
+    background: rgba(78, 154, 241, 0.1);
+  }
+  .comp-card.dim { opacity: 0.45; }
+  .comp-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .comp-card-head .comp-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    min-width: 0;
+  }
+  .comp-card-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .comp-card-games { font-size: 11px; color: var(--text-muted); }
+  .comp-card-lp { font-size: 12.5px; font-weight: 800; }
+  .comp-card-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .comp-card-stat {
+    background: var(--surface-1);
+    border-radius: 6px;
+    padding: 5px 6px;
+    display: grid;
+    gap: 1px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .comp-card-stat span { font-size: 10px; color: var(--text-muted); }
+  .comp-card-stat strong { font-size: 12.5px; color: var(--text-primary); }
+  .comp-card-foot .places { gap: 4px; }
+
+  /* Phase 3: Meta Tier List Horizontal Tier Header on Mobile (full width for units + BIS items) */
+  .meta-tier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meta-tier-letter {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 12px;
+    font-size: 16px;
+    min-height: 32px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    border-left: 4px solid var(--tier-color);
+  }
+  .meta-comp { padding: 10px; gap: 8px; }
+  .meta-comp-stats { gap: 6px; }
+  .meta-unit .unit { width: 32px; height: 32px; }
+
+  /* Phase 3: Uniform 3x2 KPI Tiles & hide floating watermark on Mobile */
+  .player-card .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .player-card .tile {
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .player-card .tile .v { font-size: 16px; }
+  .player-card .tile .k { font-size: 10.5px; }
+  .version-watermark { display: none; }
+
+  /* Phase 3: Compact Match History & 8-Player Lobby on Mobile */
+  .match-summary {
+    padding: 10px;
+    gap: 8px;
+  }
+  .match-summary .board .unit { width: 30px; height: 30px; }
+  .lobby-player {
+    padding: 8px;
+    gap: 6px;
+  }
+  .lobby-board-col .unit { width: 26px; height: 26px; }
 }

@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.4';
-import * as i18n from './i18n.js?v=1.3.4';
+import * as core from './core.js?v=1.3.5';
+import * as i18n from './i18n.js?v=1.3.5';
 import {
   esc,
   pct,
@@ -21,7 +21,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.4';
+} from './shared.js?v=1.3.5';
 
 const t = i18n.t;
 
@@ -606,6 +606,13 @@ function applyRowSelection() {
     tr.classList.toggle('selected', tr.dataset.key === state.selected);
     tr.classList.toggle('dim', !!state.selected && tr.dataset.key !== state.selected);
   }
+  const cards = $('comps-cards');
+  if (cards) {
+    for (const card of cards.querySelectorAll('.comp-card')) {
+      card.classList.toggle('selected', card.dataset.key === state.selected);
+      card.classList.toggle('dim', !!state.selected && card.dataset.key !== state.selected);
+    }
+  }
 }
 
 function renderSelectionViews(matches, groups) {
@@ -1021,6 +1028,38 @@ function renderTable(groups) {
         })
         .join('')
     : `<tr><td colspan="8" class="left muted">${t('noCompsMatched')}</td></tr>`;
+
+  const cardsEl = $('comps-cards');
+  if (cardsEl) {
+    cardsEl.innerHTML = rows.length
+      ? rows
+          .map((g) => {
+            const isFav = g.games === maxCompGames && g.games >= 5;
+            const favBadge = isFav
+              ? `<span class="comp-fav-badge" title="${esc(t('compFavTitle', { n: g.games }))}">👑 ${t('compFavTag')}</span>`
+              : '';
+            return `
+        <article class="comp-card" data-key="${esc(g.key)}">
+          <div class="comp-card-head">
+            <div class="comp-name"><span class="dot" style="background:${colorOf(g.key)}"></span><span>${esc(g.label)}</span>${favBadge}</div>
+            <div class="comp-card-badges">
+              <span class="comp-card-games">${t('masteryGames', { n: g.games })}</span>
+              <span class="comp-card-lp ${signCls(g.lpGames ? g.lpNet : null)}">${g.lpGames ? `${signed(g.lpNet)} LP` : '—'}</span>
+            </div>
+          </div>
+          <div class="units">${unitsHtml(g.coreUnits)}</div>
+          <div class="comp-card-stats">
+            <div class="comp-card-stat"><span>${t('thAvgPlace')}</span><strong>${num(g.avgPlace)}</strong></div>
+            <div class="comp-card-stat"><span>${t('thTop4')}</span><strong>${pct(g.top4Rate)}</strong></div>
+            <div class="comp-card-stat"><span>${t('thTop1')}</span><strong>${pct(g.winRate)}</strong></div>
+            <div class="comp-card-stat"><span>${t('thLpPerGame')}</span><strong class="${signCls(g.lpPerGame)}">${signed(g.lpPerGame, 1)}</strong></div>
+          </div>
+          <div class="comp-card-foot"><div class="places">${placesHtml(g.matches)}</div></div>
+        </article>`;
+          })
+          .join('')
+      : `<p class="muted">${t('noCompsMatched')}</p>`;
+  }
 }
 
 // ---------- charts ----------
@@ -2667,6 +2706,10 @@ function init() {
   });
   $('comps-table').tBodies[0].addEventListener('click', (e) => {
     const key = e.target.closest('tr')?.dataset.key;
+    if (key) select(key);
+  });
+  $('comps-cards')?.addEventListener('click', (e) => {
+    const key = e.target.closest('.comp-card')?.dataset.key;
     if (key) select(key);
   });
   $('lp-legend').addEventListener('click', (e) => {
