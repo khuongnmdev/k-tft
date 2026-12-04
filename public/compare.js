@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.2';
-import * as i18n from './i18n.js?v=1.3.2';
+import * as core from './core.js?v=1.3.3';
+import * as i18n from './i18n.js?v=1.3.3';
 import {
   esc,
   pct,
@@ -15,11 +15,13 @@ import {
   syncCachedPlayer,
   playerUrl,
   compareUrl,
+  icon,
+  hydrateIcons,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.2';
+} from './shared.js?v=1.3.3';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -351,8 +353,24 @@ function renderHead(sides, rows) {
   }
 }
 
+const STAT_ICONS = {
+  cmpRank: 'rank',
+  cmpPeak: 'trophy',
+  cmpServerRank: 'serverRank',
+  cmpSeasonGames: 'games',
+  cmpWinrate: 'winrate',
+  cmpTop4: 'top4',
+  cmpAvgPlace: 'avgPlace',
+  cmpLpNet: 'lp',
+  cmpLpPerGame: 'lpClimb',
+  cmpEighth: 'eighthRate',
+  cmpAvgLevel: 'level',
+  cmpAvgRound: 'round',
+};
+
 function renderStats(sides, rows) {
   const cls = (r, i) => (!r.winners.length ? '' : r.winners.includes(i) ? 'better' : 'worse');
+  const statLabel = (r) => `<span class="stat-icon">${icon(STAT_ICONS[r.key] ?? 'stats')}</span><span>${esc(t(r.key))}</span>`;
   if (sides.length >= 3) {
     const header = `
       <div class="cmp-row cmp-row-3 cmp-row-head">
@@ -365,7 +383,7 @@ function renderStats(sides, rows) {
         .map(
           (r) => `
         <div class="cmp-row cmp-row-3">
-          <div class="cmp-label">${esc(t(r.key))}</div>
+          <div class="cmp-label">${statLabel(r)}</div>
           ${sides.map((_, i) => `<div class="cmp-val ${cls(r, i)}">${r.text[i]}</div>`).join('')}
         </div>`,
         )
@@ -377,7 +395,7 @@ function renderStats(sides, rows) {
       (r) => `
       <div class="cmp-row">
         <div class="cmp-val ${cls(r, 0)}">${r.text[0]}</div>
-        <div class="cmp-label">${esc(t(r.key))}</div>
+        <div class="cmp-label">${statLabel(r)}</div>
         <div class="cmp-val ${cls(r, 1)}">${r.text[1]}</div>
       </div>`,
     )
@@ -758,11 +776,11 @@ function renderMastery(sides) {
       <div class="cmp-col">
         ${colHead(d, i)}
         <div class="mastery-col">
-          <h3>${t('masteryChamps')}</h3>
+          <h3><span class="sec-icon" data-icon="champions">${icon('champions')}</span><span>${t('masteryChamps')}</span></h3>
           <div class="mastery-list">${d.mastery.champions.slice(0, 5).map(masteryChampHtml).join('') || `<div class="muted">${t('noMatches')}</div>`}</div>
         </div>
         <div class="mastery-col">
-          <h3>${t('masteryItems')}</h3>
+          <h3><span class="sec-icon" data-icon="items">${icon('items')}</span><span>${t('masteryItems')}</span></h3>
           <div class="mastery-list">${d.mastery.items.slice(0, 5).map(masteryItemHtml).join('') || `<div class="muted">${t('noMatches')}</div>`}</div>
         </div>
       </div>`,
@@ -781,6 +799,7 @@ function init() {
     el.textContent = `v${core.APP_VERSION}`;
   });
   applyTranslations();
+  hydrateIcons();
   readUrl();
   $('queue').value = state.queue;
 
@@ -879,14 +898,15 @@ function init() {
   });
   $('copy-link').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    const labelEl = btn.querySelector('[data-i18n="copyLink"]') || btn;
     try {
       await navigator.clipboard.writeText(location.href);
-      btn.textContent = t('linkCopied');
+      labelEl.textContent = t('linkCopied');
     } catch {
-      btn.textContent = t('linkCopyFailed');
+      labelEl.textContent = t('linkCopyFailed');
     }
     setTimeout(() => {
-      btn.textContent = t('copyLink');
+      labelEl.textContent = t('copyLink');
     }, 1500);
   });
 

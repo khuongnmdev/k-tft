@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k-tft · Bộ Icon SVG (Icon Catalog)</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121211;
+      --surface-1: #1a1a19;
+      --surface-2: #232321;
+      --surface-3: #2b2b28;
+      --border: #2e2e2b;
+      --border-strong: #3e3e3a;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8e8d86;
+      --accent: #4e9af1;
+      --orange: #f1704e;
+      --win-text: #38c996;
+      --gold: #e9b949;
+      --critical-text: #ef7070;
+      --preview-color: #f0efec;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      padding: 24px 20px 64px;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .title-block h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .title-block p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: var(--text-muted);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text-primary);
+      font-size: 13px;
+      width: 190px;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { border-color: #fff; }
+
+    .context-strip {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 28px;
+    }
+
+    .context-strip h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .context-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .demo-pill.accent {
+      background: rgba(78, 154, 241, 0.14);
+      border-color: rgba(78, 154, 241, 0.4);
+      color: var(--accent);
+    }
+
+    .demo-pill.gold {
+      background: rgba(233, 185, 73, 0.14);
+      border-color: rgba(233, 185, 73, 0.4);
+      color: var(--gold);
+    }
+
+    .demo-pill.win {
+      background: rgba(56, 201, 150, 0.14);
+      border-color: rgba(56, 201, 150, 0.4);
+      color: var(--win-text);
+    }
+
+    .demo-pill.crit {
+      background: rgba(239, 112, 112, 0.14);
+      border-color: rgba(239, 112, 112, 0.4);
+      color: var(--critical-text);
+    }
+
+    .category {
+      margin-bottom: 30px;
+    }
+
+    .category-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .category-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .category-head span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      background: #1f1f1d;
+    }
+
+    .card.copied {
+      border-color: var(--win-text);
+    }
+
+    .sizes {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--preview-color);
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .size-item span {
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-muted);
+    }
+
+    .k-icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .sz-16 { width: 16px; height: 16px; }
+    .sz-20 { width: 20px; height: 20px; }
+    .sz-24 { width: 24px; height: 24px; }
+
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-3);
+      border: 1px solid var(--win-text);
+      color: var(--win-text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-block">
+        <h1>k-tft Icon Library <span class="badge" id="icon-count">0 icons</span></h1>
+        <p>24×24 SVG thuần · stroke-width 1.75 · duotone fill 14% · bấm vào bất kỳ thẻ nào để sao chép <code>icon('key')</code></p>
+      </div>
+      <div class="toolbar">
+        <div class="search-box" id="search-box">
+          <input id="filter-input" type="search" placeholder="Lọc theo tên hoặc key..." autocomplete="off">
+        </div>
+        <div class="swatches" title="Đổi màu xem trước">
+          <button type="button" class="swatch active" data-color="#f0efec" style="background:#f0efec" aria-label="Trắng ngà"></button>
+          <button type="button" class="swatch" data-color="#4e9af1" style="background:#4e9af1" aria-label="Xanh dương"></button>
+          <button type="button" class="swatch" data-color="#38c996" style="background:#38c996" aria-label="Xanh ngọc"></button>
+          <button type="button" class="swatch" data-color="#e9b949" style="background:#e9b949" aria-label="Vàng gold"></button>
+          <button type="button" class="swatch" data-color="#f1704e" style="background:#f1704e" aria-label="Cam san hô"></button>
+          <button type="button" class="swatch" data-color="#ef7070" style="background:#ef7070" aria-label="Đỏ"></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="context-strip">
+      <h2>Xem trước trong ngữ cảnh UI (16px)</h2>
+      <div class="context-row" id="context-row"></div>
+    </section>
+
+    <div id="catalog"></div>
+  </div>
+
+  <div class="toast" id="toast">Đã sao chép</div>
+
+  <script type="module">
+    import { icon, ICON_NAMES } from '../public/icons.js';
+
+    const CATEGORIES = [
+      {
+        title: '1. Điều hướng & Thanh công cụ (Navigation / Tabs)',
+        items: [
+          ['profile', 'Hồ sơ kỳ thủ'],
+          ['meta', 'Meta Tier List'],
+          ['compare', 'So sánh kỳ thủ'],
+          ['favorites', 'Yêu thích / Ghim'],
+          ['favoriteFilled', 'Đã ghim (Active)'],
+          ['recent', 'Tìm kiếm gần đây'],
+          ['search', 'Tìm kiếm'],
+          ['refresh', 'Cập nhật trận mới'],
+        ],
+      },
+      {
+        title: '2. Tiêu đề mục & Biểu đồ (Section Headings)',
+        items: [
+          ['stats', 'Chỉ số đối đầu'],
+          ['seasonHistory', 'Lịch sử rank qua các mùa'],
+          ['lpClimb', 'Leo rank theo thời gian'],
+          ['lpCum', 'LP cộng dồn theo đội hình'],
+          ['lpNet', 'LP ròng theo đội hình'],
+          ['placement', 'Phân bố thứ hạng'],
+          ['summary', 'Tóm tắt (KPI Tiles)'],
+          ['compTable', 'Đội hình đã chơi'],
+          ['commonComps', 'Đội hình cùng chơi'],
+          ['topComps', 'Đội hình chơi nhiều nhất'],
+          ['mastery', 'Tướng gánh & Trang bị'],
+          ['matchHistory', 'Lịch sử trận đấu'],
+          ['champions', 'Tướng gánh / Tướng tủ'],
+          ['items', 'Trang bị yêu thích'],
+        ],
+      },
+      {
+        title: '3. Thao tác & Điều khiển (Actions / Controls)',
+        items: [
+          ['swap', 'Đổi thứ tự kỳ thủ'],
+          ['link', 'Sao chép link'],
+          ['share', 'Chia sẻ thẻ PNG'],
+          ['download', 'Tải ảnh PNG'],
+          ['copy', 'Sao chép ảnh'],
+          ['addPlayer', 'Thêm kỳ thủ thứ 3'],
+          ['chevronDown', 'Mở rộng'],
+          ['chevronUp', 'Thu gọn'],
+          ['close', 'Đóng / Gỡ bỏ'],
+          ['filter', 'Bộ lọc'],
+          ['check', 'Đã xác nhận / Đã chép'],
+          ['back', 'Quay lại'],
+        ],
+      },
+      {
+        title: '4. Chỉ số & Chuỗi phong độ (Stats & Streaks)',
+        items: [
+          ['trophy', 'Cúp / Vô địch Top 1'],
+          ['lp', 'Điểm LP / LP ròng'],
+          ['games', 'Số trận đã chơi'],
+          ['rank', 'Bậc xếp hạng'],
+          ['serverRank', 'Hạng máy chủ'],
+          ['winrate', 'Tỉ lệ Top 1'],
+          ['top4', 'Tỉ lệ Top 4'],
+          ['avgPlace', 'Hạng trung bình'],
+          ['eighthRate', 'Tỉ lệ về 8'],
+          ['level', 'Cấp cuối trận (TB)'],
+          ['round', 'Trụ tới vòng (TB)'],
+          ['streakHot', 'Chuỗi Top 4 / Rực sáng'],
+          ['streakCold', 'Chuỗi Bot 4 / Chững lại'],
+          ['formSteady', 'Phong độ ổn định'],
+        ],
+      },
+      {
+        title: '5. Lối chơi (Playstyles — thay emoji trong PLAYSTYLE_ICONS)',
+        items: [
+          ['balanced', 'Cân bằng & Toàn diện (balanced)'],
+          ['highRoller', 'Liều ăn nhiều (highRoller)'],
+          ['champion', 'Nhà Vô Địch (champion)'],
+          ['stabilizer', 'Giữ máu chắc tay (stabilizer)'],
+          ['consistent', 'Chiến Thần Leo Rank (consistent)'],
+          ['fast8th', 'Kỳ Thủ Cóng Tay (fast8th)'],
+          ['specialist', 'Chuyên gia / One-trick (specialist)'],
+          ['tilt', 'Cóng tay / Tilt (tilt)'],
+          ['firstOrEighth', 'Top 1 hoặc Top 8 (firstOrEighth)'],
+        ],
+      },
+      {
+        title: '6. Danh hiệu kỳ thủ (Player Titles)',
+        items: [
+          ['bolt', 'Cỗ Máy Đánh Cờ'],
+          ['flex', 'Vạn Bài Thông (Flex)'],
+          ['medal', 'Chiến Binh Dạn Dày'],
+          ['sprout', 'Tân Binh Tiềm Năng'],
+          ['sparkle', 'Đỉnh Cao / Sáng Chói'],
+        ],
+      },
+    ];
+
+    document.getElementById('icon-count').textContent = `${ICON_NAMES.length} icons`;
+    document.getElementById('search-box').insertAdjacentHTML('afterbegin', icon('search', 'sz-16'));
+
+    const contextDemos = [
+      ['profile', 'Hồ sơ kỳ thủ', 'accent'],
+      ['meta', 'Meta Tier List', ''],
+      ['compare', 'So sánh', ''],
+      ['share', 'Chia sẻ thẻ', 'gold'],
+      ['streakHot', 'Chuỗi 4 trận Top 4', 'win'],
+      ['streakCold', 'Chuỗi 3 trận Bot 4', 'crit'],
+      ['highRoller', 'Liều ăn nhiều', 'gold'],
+      ['stabilizer', 'Giữ máu chắc tay', 'win'],
+      ['addPlayer', 'Thêm người thứ 3', ''],
+      ['swap', 'Đổi thứ tự', ''],
+      ['link', 'Sao chép link', ''],
+    ];
+
+    document.getElementById('context-row').innerHTML = contextDemos
+      .map(([k, label, tone]) => `<span class="demo-pill ${tone}">${icon(k, 'sz-16')}<span>${label}</span></span>`)
+      .join('');
+
+    const catalogEl = document.getElementById('catalog');
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+    }
+
+    function render(query = '') {
+      const q = query.trim().toLowerCase();
+      catalogEl.innerHTML = CATEGORIES.map((cat) => {
+        const filtered = cat.items.filter(
+          ([k, label]) => !q || k.toLowerCase().includes(q) || label.toLowerCase().includes(q),
+        );
+        if (!filtered.length) return '';
+        return `
+          <section class="category">
+            <div class="category-head">
+              <h2>${cat.title}</h2>
+              <span>${filtered.length} icon</span>
+            </div>
+            <div class="grid">
+              ${filtered
+                .map(
+                  ([k, label]) => `
+                <div class="card" data-key="${k}" title="Bấm để sao chép icon('${k}')">
+                  <div class="sizes">
+                    <div class="size-item">${icon(k, 'sz-16')}<span>16px</span></div>
+                    <div class="size-item">${icon(k, 'sz-20')}<span>20px</span></div>
+                    <div class="size-item">${icon(k, 'sz-24')}<span>24px</span></div>
+                  </div>
+                  <div class="meta">
+                    <div class="key">${k}</div>
+                    <div class="label">${label}</div>
+                  </div>
+                </div>`,
+                )
+                .join('')}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    render();
+
+    document.getElementById('filter-input').addEventListener('input', (e) => render(e.target.value));
+
+    catalogEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.card[data-key]');
+      if (!card) return;
+      const key = card.dataset.key;
+      const snippet = `icon('${key}')`;
+      navigator.clipboard?.writeText(snippet).catch(() => {});
+      card.classList.add('copied');
+      setTimeout(() => card.classList.remove('copied'), 700);
+      showToast(`Đã sao chép ${snippet}`);
+    });
+
+    document.querySelectorAll('.swatch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.documentElement.style.setProperty('--preview-color', btn.dataset.color);
+      });
+    });
+  </script>
+</body>
+</html>

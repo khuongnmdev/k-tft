@@ -60,12 +60,12 @@
   }
   </script>
 
-  <link rel="stylesheet" href="style.css?v=1.3.2">
+  <link rel="stylesheet" href="style.css?v=1.3.3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">k-tft <span class="app-version-badge app-version">v1.3.2</span> <span data-i18n="brandSub">thống kê đội hình</span></div>
+    <div class="brand">k-tft <span class="app-version-badge app-version">v1.3.3</span> <span data-i18n="brandSub">thống kê đội hình</span></div>
     <form id="search" class="search" autocomplete="off">
       <select id="region" aria-label="Server"></select>
       <div class="search-input-wrap">
@@ -105,8 +105,8 @@
   <div id="favorites-bar" class="favorites-bar" hidden></div>
 
   <nav class="view-tabs" id="view-tabs">
-    <button type="button" class="tab-btn active" id="tab-profile" data-tab="profile" data-i18n="tabProfile">Hồ sơ kỳ thủ</button>
-    <button type="button" class="tab-btn" id="tab-meta" data-tab="meta" data-i18n="tabMeta">Meta Tier List</button>
+    <button type="button" class="tab-btn active" id="tab-profile" data-tab="profile"><span class="btn-icon" data-icon="profile"></span><span data-i18n="tabProfile">Hồ sơ kỳ thủ</span></button>
+    <button type="button" class="tab-btn" id="tab-meta" data-tab="meta"><span class="btn-icon" data-icon="meta"></span><span data-i18n="tabMeta">Meta Tier List</span></button>
   </nav>
 
   <main>
@@ -116,7 +116,7 @@
 
     <section id="placement-section" class="card placement-section" hidden>
       <div class="card-head">
-        <h2 data-i18n="placementHeading">Phân bố thứ hạng &amp; Lối chơi</h2>
+        <h2><span class="sec-icon" data-icon="placement"></span><span data-i18n="placementHeading">Phân bố thứ hạng &amp; Lối chơi</span></h2>
         <div id="playstyle-badge" class="playstyle-badge"></div>
       </div>
       <div id="placement-bars" class="placement-bars"></div>
@@ -152,7 +152,7 @@
 
     <section id="comps-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="compsHeading">Đội hình đã chơi</h2>
+        <h2><span class="sec-icon" data-icon="compTable"></span><span data-i18n="compsHeading">Đội hình đã chơi</span></h2>
         <p class="hint" id="comps-hint" data-i18n="compsHint">Bấm vào một đội để xem chart leo rank và lịch sử trận của đội đó.</p>
       </div>
       <div class="table-wrap">
@@ -177,7 +177,7 @@
     <section id="charts" class="charts" hidden>
       <div class="card wide">
         <div class="card-head">
-          <h2 id="lp-title" data-i18n="lpTitle">Leo rank theo thời gian</h2>
+          <h2><span class="sec-icon" data-icon="lpClimb"></span><span id="lp-title" data-i18n="lpTitle">Leo rank theo thời gian</span></h2>
           <p class="hint" id="lp-hint" data-i18n="lpHint">Mỗi chấm là một trận xếp hạng, tô màu theo đội hình đã chơi.</p>
         </div>
         <div id="lp-legend" class="legend"></div>
@@ -186,7 +186,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 data-i18n="cumTitle">LP cộng dồn theo đội hình</h2>
+          <h2><span class="sec-icon" data-icon="lpCum"></span><span data-i18n="cumTitle">LP cộng dồn theo đội hình</span></h2>
           <p class="hint" data-i18n="cumHint">Nếu chỉ chơi đội đó thì đã lên/xuống bao nhiêu LP.</p>
         </div>
         <div class="chart-box"><canvas id="cum-chart"></canvas></div>
@@ -194,7 +194,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 data-i18n="netTitle">LP ròng theo đội hình</h2>
+          <h2><span class="sec-icon" data-icon="lpNet"></span><span data-i18n="netTitle">LP ròng theo đội hình</span></h2>
           <p class="hint" data-i18n="netHint">Đội nào kéo rank lên, đội nào kéo xuống.</p>
         </div>
         <div class="chart-box"><canvas id="net-chart"></canvas></div>
@@ -202,7 +202,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 id="place-title" data-i18n="placeTitle">Phân bố thứ hạng</h2>
+          <h2><span class="sec-icon" data-icon="placement"></span><span id="place-title" data-i18n="placeTitle">Phân bố thứ hạng</span></h2>
           <p class="hint" id="place-hint"></p>
         </div>
         <div class="chart-box"><canvas id="place-chart"></canvas></div>
@@ -210,7 +210,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 data-i18n="summaryTitle">Tóm tắt</h2>
+          <h2><span class="sec-icon" data-icon="summary"></span><span data-i18n="summaryTitle">Tóm tắt</span></h2>
           <p class="hint" id="sum-hint"></p>
         </div>
         <div id="sel-summary" class="tiles"></div>
@@ -219,7 +219,7 @@
 
     <section id="season-rank-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</h2>
+        <h2><span class="sec-icon" data-icon="seasonHistory"></span><span data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</span></h2>
         <p class="hint" data-i18n="seasonRankHint">Biến động bậc xếp hạng từ mùa đầu tiên có dữ liệu đến hiện tại. Bấm một mùa để xem chi tiết.</p>
       </div>
       <div id="season-rank-summary" class="season-rank-summary"></div>
@@ -228,15 +228,15 @@
 
     <section id="mastery-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="masteryHeading">Tướng gánh &amp; Trang bị trấn phái</h2>
+        <h2><span class="sec-icon" data-icon="mastery"></span><span data-i18n="masteryHeading">Tướng gánh &amp; Trang bị trấn phái</span></h2>
       </div>
       <div class="mastery-grid">
         <div class="mastery-col">
-          <h3 data-i18n="masteryChamps">Tướng chơi nhiều nhất</h3>
+          <h3><span class="sec-icon" data-icon="champions"></span><span data-i18n="masteryChamps">Tướng chơi nhiều nhất</span></h3>
           <div id="mastery-champions" class="mastery-list"></div>
         </div>
         <div class="mastery-col">
-          <h3 data-i18n="masteryItems">Trang bị yêu thích</h3>
+          <h3><span class="sec-icon" data-icon="items"></span><span data-i18n="masteryItems">Trang bị yêu thích</span></h3>
           <div id="mastery-items" class="mastery-list"></div>
         </div>
       </div>
@@ -244,14 +244,14 @@
 
     <section id="matches-section" class="card" hidden>
       <div class="card-head">
-        <h2 id="matches-title" data-i18n="matchesTitle">Lịch sử trận</h2>
+        <h2><span class="sec-icon" data-icon="matchHistory"></span><span id="matches-title" data-i18n="matchesTitle">Lịch sử trận</span></h2>
       </div>
       <div id="matches"></div>
     </section>
 
     <section id="meta-section" class="card" hidden>
       <div class="card-head">
-        <h2 id="meta-tier-heading">Meta Tier List</h2>
+        <h2><span class="sec-icon" data-icon="meta"></span><span id="meta-tier-heading">Meta Tier List</span></h2>
         <p class="hint" id="meta-patch-info"></p>
         <div class="meta-filters">
           <label><span data-i18n="metaRankLabel">Rank</span>
@@ -328,12 +328,12 @@
 
   <footer class="foot">
     <div data-i18n="footerText">Dữ liệu lấy từ MetaTFT (API không chính thức). Đội hình được ghép với các comp meta MetaTFT lưu cho từng mùa.</div>
-    <div class="foot-meta">k-tft · <span class="app-version">v1.3.2</span></div>
+    <div class="foot-meta">k-tft · <span class="app-version">v1.3.3</span></div>
   </footer>
 
-  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.3.2</div>
+  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.3.3</div>
 
-  <script type="module" src="app.js?v=1.3.2"></script>
+  <script type="module" src="app.js?v=1.3.3"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.2';
-import * as i18n from './i18n.js?v=1.3.2';
+import * as core from './core.js?v=1.3.3';
+import * as i18n from './i18n.js?v=1.3.3';
 import {
   esc,
   pct,
@@ -16,11 +16,12 @@ import {
   currentSeasonRanked,
   syncCachedPlayer,
   compareUrl,
+  hydrateIcons,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.2';
+} from './shared.js?v=1.3.3';
 
 const t = i18n.t;
 
@@ -563,6 +564,7 @@ function switchTab(tab) {
 
 function render() {
   applyTranslations();
+  hydrateIcons();
   const mode = effectiveMode();
   core.classify(state.all, mode, state.clusters, t);
   assignColors();
@@ -2138,6 +2140,7 @@ function setupLanguageDropdown() {
       } else {
         i18n.setLang(chosen);
         applyTranslations();
+  hydrateIcons();
       }
       updateUi(chosen);
     }
@@ -2568,6 +2571,7 @@ function init() {
     i18n.setLang(newLang);
     langUi?.updateUi(newLang);
     applyTranslations();
+  hydrateIcons();
 
     if (state.set && state.player) {
       try {
@@ -2587,6 +2591,7 @@ function init() {
   });
 
   applyTranslations();
+  hydrateIcons();
 
   $('region').innerHTML = core.REGIONS.map((r) => `<option value="${r.slug}">${r.label}</option>`).join('');
   $('group-mode').innerHTML = Object.entries(core.GROUP_MODES)

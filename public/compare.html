@@ -11,12 +11,12 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 
-  <link rel="stylesheet" href="style.css?v=1.3.2">
+  <link rel="stylesheet" href="style.css?v=1.3.3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar cmp-topbar">
-    <a class="brand cmp-brand" href="./">k-tft <span class="app-version-badge app-version">v1.3.2</span> <span data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+    <a class="brand cmp-brand" href="./">k-tft <span class="app-version-badge app-version">v1.3.3</span> <span data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
     <div class="cmp-toolbar">
       <div class="cmp-toolbar-selects">
         <label><span data-i18n="seasonLabel">Mùa</span>
@@ -30,9 +30,9 @@
         </label>
       </div>
       <div class="cmp-toolbar-actions">
-        <button type="button" id="add-player" class="ghost" data-i18n="cmpAddPlayer">+ Thêm người thứ 3</button>
-        <button type="button" id="swap" class="ghost" data-i18n="cmpSwap">⇄ Đổi thứ tự</button>
-        <button type="button" id="copy-link" class="ghost" data-i18n="copyLink">Sao chép link</button>
+        <button type="button" id="add-player" class="ghost"><span class="btn-icon" data-icon="addPlayer"></span><span data-i18n="cmpAddPlayer">+ Thêm người thứ 3</span></button>
+        <button type="button" id="swap" class="ghost"><span class="btn-icon" data-icon="swap"></span><span data-i18n="cmpSwap">⇄ Đổi thứ tự</span></button>
+        <button type="button" id="copy-link" class="ghost"><span class="btn-icon" data-icon="link"></span><span data-i18n="copyLink">Sao chép link</span></button>
       </div>
     </div>
   </header>
@@ -49,7 +49,7 @@
 
     <section id="cmp-stats-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="cmpStatsHeading">Chỉ số đối đầu</h2>
+        <h2><span class="sec-icon" data-icon="stats"></span><span data-i18n="cmpStatsHeading">Chỉ số đối đầu</span></h2>
         <p class="hint" data-i18n="cmpStatsHint">Ô xanh là bên tốt hơn ở chỉ số đó.</p>
       </div>
       <div id="cmp-stats" class="cmp-stats"></div>
@@ -58,7 +58,7 @@
     <section id="cmp-charts" class="charts" hidden>
       <div class="card wide" id="cmp-season-rank-card">
         <div class="card-head">
-          <h2 data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</h2>
+          <h2><span class="sec-icon" data-icon="seasonHistory"></span><span data-i18n="seasonRankTitle">Lịch sử rank qua các mùa</span></h2>
           <p class="hint" data-i18n="cmpSeasonRankHint">So sánh rank qua tất cả các mùa từ mùa đầu tiên của các kỳ thủ.</p>
         </div>
         <div class="cmp-legend legend" id="season-rank-legend"></div>
@@ -66,7 +66,7 @@
       </div>
       <div class="card wide">
         <div class="card-head">
-          <h2 data-i18n="lpTitle">Leo rank theo thời gian</h2>
+          <h2><span class="sec-icon" data-icon="lpClimb"></span><span data-i18n="lpTitle">Leo rank theo thời gian</span></h2>
           <p class="hint" data-i18n="cmpLpHint">LP sau mỗi trận xếp hạng của từng người.</p>
         </div>
         <div class="cmp-legend legend" id="lp-legend"></div>
@@ -74,7 +74,7 @@
       </div>
       <div class="card wide">
         <div class="card-head">
-          <h2 data-i18n="placeTitle">Phân bố thứ hạng</h2>
+          <h2><span class="sec-icon" data-icon="placement"></span><span data-i18n="placeTitle">Phân bố thứ hạng</span></h2>
           <p class="hint" data-i18n="cmpPlacementHint">% số trận ở mỗi thứ hạng.</p>
         </div>
         <div class="cmp-legend legend" id="place-legend"></div>
@@ -84,7 +84,7 @@
 
     <section id="cmp-common-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="cmpCommonComps">Đội hình cả hai cùng chơi</h2>
+        <h2><span class="sec-icon" data-icon="commonComps"></span><span data-i18n="cmpCommonComps">Đội hình cả hai cùng chơi</span></h2>
         <p class="hint" id="cmp-common-hint"></p>
       </div>
       <div class="table-wrap" id="cmp-common"></div>
@@ -92,7 +92,7 @@
 
     <section id="cmp-top-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="cmpTopComps">Đội hình chơi nhiều nhất</h2>
+        <h2><span class="sec-icon" data-icon="topComps"></span><span data-i18n="cmpTopComps">Đội hình chơi nhiều nhất</span></h2>
       </div>
       <div id="cmp-top-tabs" class="cmp-seg-tabs" role="tablist"></div>
       <div id="cmp-top" class="cmp-columns"></div>
@@ -100,7 +100,7 @@
 
     <section id="cmp-mastery-section" class="card" hidden>
       <div class="card-head">
-        <h2 data-i18n="masteryHeading">Tướng gánh &amp; Trang bị trấn phái</h2>
+        <h2><span class="sec-icon" data-icon="mastery"></span><span data-i18n="masteryHeading">Tướng gánh &amp; Trang bị trấn phái</span></h2>
       </div>
       <div id="cmp-mastery-tabs" class="cmp-seg-tabs" role="tablist"></div>
       <div id="cmp-mastery" class="cmp-columns"></div>
@@ -125,7 +125,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="compare.js?v=1.3.2"></script>
+  <script type="module" src="compare.js?v=1.3.3"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@ const SHELL = [
   'compare.js',
   'core.js',
   'i18n.js',
+  'icons.js',
   'shared.js',
   'pwa.js',
   'style.css',

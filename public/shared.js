@@ -1,6 +1,14 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.2';
-import * as i18n from './i18n.js?v=1.3.2';
+import * as core from './core.js?v=1.3.3';
+import * as i18n from './i18n.js?v=1.3.3';
+import { icon } from './icons.js?v=1.3.3';
+
+export { icon };
+export function hydrateIcons(root = document) {
+  for (const el of root.querySelectorAll('[data-icon]')) {
+    el.innerHTML = icon(el.dataset.icon);
+  }
+}
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(v === 1 || v === 0 ? 0 : 1)}%`);
@@ -303,12 +311,12 @@ export function compareUrl(playersOrA, bOrOpts, maybeOpts) {
 const t = i18n.t;
 
 export const PLAYSTYLE_ICONS = {
-  highRoller: '🎲',
-  champion: '👑',
-  stabilizer: '🛡️',
-  consistent: '📈',
-  fast8th: '⚠️',
-  balanced: '⚖️',
+  highRoller: icon('highRoller'),
+  champion: icon('champion'),
+  stabilizer: icon('stabilizer'),
+  consistent: icon('consistent'),
+  fast8th: icon('fast8th'),
+  balanced: icon('balanced'),
 };
 
 export function unitsHtml(units, size = '') {
