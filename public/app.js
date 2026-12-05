@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.7';
-import * as i18n from './i18n.js?v=1.3.7';
+import * as core from './core.js?v=1.3.8';
+import * as i18n from './i18n.js?v=1.3.8';
 import {
   esc,
   pct,
@@ -16,13 +16,14 @@ import {
   currentSeasonRanked,
   syncCachedPlayer,
   compareUrl,
+  icon,
   hydrateIcons,
   setupMobileAutoHideHeader,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.7';
+} from './shared.js?v=1.3.8';
 
 const t = i18n.t;
 
@@ -433,7 +434,7 @@ function toggleFavorite(player) {
   if (starBtn) {
     const pinned = isFavorite(player);
     starBtn.classList.toggle('pinned', pinned);
-    starBtn.textContent = pinned ? '★' : '☆';
+    starBtn.innerHTML = icon(pinned ? 'favoriteFilled' : 'favorites');
     starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
   }
 }
@@ -472,7 +473,7 @@ function renderFavoritesBar() {
   }
   el.hidden = false;
   el.innerHTML = `
-    <span class="favorites-label">${t('favoriteTitle')}:</span>
+    <span class="favorites-label">${icon('favoriteFilled')}<span>${t('favoriteTitle')}:</span></span>
     <div class="favorites-chips">
       ${list
         .map(
@@ -727,15 +728,15 @@ function renderPlayerCard(matches, groups) {
 
   const actionsHtml = `
     <div class="player-actions">
-      <button type="button" id="btn-compare-modal" class="action-btn" title="${t('compareModalTitle')}">${t('compareBtn')}</button>
-      <button type="button" id="btn-share-modal" class="action-btn action-btn-share" title="${t('shareModalTitle')}">${t('shareBtn')}</button>
+      <button type="button" id="btn-compare-modal" class="action-btn" title="${t('compareModalTitle')}"><span class="btn-icon">${icon('compare')}</span><span>${t('compareBtn')}</span></button>
+      <button type="button" id="btn-share-modal" class="action-btn action-btn-share" title="${t('shareModalTitle')}"><span class="btn-icon">${icon('share')}</span><span>${t('shareBtn')}</span></button>
     </div>`;
 
   $('player-card').innerHTML = `
     <div class="player-card-main">
       <div class="player-id">
         <div class="player-name-row">
-          <button type="button" class="star-btn ${pinned ? 'pinned' : ''}" id="btn-favorite" title="${pinned ? t('favoriteRemove') : t('favoriteAdd')}" aria-label="Favorite">${pinned ? '★' : '☆'}</button>
+          <button type="button" class="star-btn ${pinned ? 'pinned' : ''}" id="btn-favorite" title="${pinned ? t('favoriteRemove') : t('favoriteAdd')}" aria-label="Favorite">${icon(pinned ? 'favoriteFilled' : 'favorites')}</button>
           <h1>${esc(name)} <small>#${esc(tag)}</small></h1>
           ${actionsHtml}
         </div>
@@ -1009,7 +1010,7 @@ function renderTable(groups) {
         .map((g) => {
           const isFav = g.games === maxCompGames && g.games >= 5;
           const favBadge = isFav
-            ? `<span class="comp-fav-badge" title="${esc(t('compFavTitle', { n: g.games }))}">👑 ${t('compFavTag')}</span>`
+            ? `<span class="comp-fav-badge" title="${esc(t('compFavTitle', { n: g.games }))}">${icon('trophy')}<span>${t('compFavTag')}</span></span>`
             : '';
           return `
       <tr data-key="${esc(g.key)}">
@@ -1038,7 +1039,7 @@ function renderTable(groups) {
           .map((g) => {
             const isFav = g.games === maxCompGames && g.games >= 5;
             const favBadge = isFav
-              ? `<span class="comp-fav-badge" title="${esc(t('compFavTitle', { n: g.games }))}">👑 ${t('compFavTag')}</span>`
+              ? `<span class="comp-fav-badge" title="${esc(t('compFavTitle', { n: g.games }))}">${icon('trophy')}<span>${t('compFavTag')}</span></span>`
               : '';
             return `
         <article class="comp-card" data-key="${esc(g.key)}">
@@ -2666,13 +2667,14 @@ function init() {
   });
   $('copy-link').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
+    const labelEl = btn.querySelector('[data-i18n="copyLink"]') || btn;
     try {
       await navigator.clipboard.writeText(location.href);
-      btn.textContent = t('linkCopied');
+      labelEl.textContent = t('linkCopied');
     } catch {
-      btn.textContent = t('linkCopyFailed');
+      labelEl.textContent = t('linkCopyFailed');
     }
-    setTimeout(() => (btn.textContent = t('copyLink')), 1500);
+    setTimeout(() => (labelEl.textContent = t('copyLink')), 1500);
   });
   $('group-mode').addEventListener('change', (e) => {
     state.groupMode = e.target.value;

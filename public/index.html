@@ -60,12 +60,12 @@
   }
   </script>
 
-  <link rel="stylesheet" href="style.css?v=1.3.7">
+  <link rel="stylesheet" href="style.css?v=1.3.8">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">k-tft <span class="app-version-badge app-version">v1.3.7</span> <span data-i18n="brandSub">thống kê đội hình</span></div>
+    <div class="brand"><img class="brand-logo" src="favicon.svg" alt="" width="24" height="24">k-tft <span class="app-version-badge app-version">v1.3.8</span> <span data-i18n="brandSub">thống kê đội hình</span></div>
     <form id="search" class="search" autocomplete="off">
       <select id="region" aria-label="Server"></select>
       <div class="search-input-wrap">
@@ -73,7 +73,7 @@
         <div id="autocomplete-dropdown" class="autocomplete-dropdown" hidden></div>
       </div>
       <button type="submit" data-i18n="viewBtn">Xem</button>
-      <button type="button" id="refresh" class="ghost" title="Yêu cầu MetaTFT cập nhật trận mới" data-i18n="refreshBtn" data-i18n-title="refreshBtnTitle">Cập nhật</button>
+      <button type="button" id="refresh" class="ghost" title="Yêu cầu MetaTFT cập nhật trận mới" data-i18n-title="refreshBtnTitle"><span class="btn-icon" data-icon="refresh"></span><span data-i18n="refreshBtn">Cập nhật</span></button>
     </form>
     <div class="topbar-right">
       <div class="lang-dropdown" id="lang-dropdown">
@@ -150,7 +150,7 @@
         </label>
       </div>
       <button type="button" id="clear-sel" class="ghost" hidden data-i18n="clearSel">Bỏ chọn đội</button>
-      <button type="button" id="copy-link" class="ghost" title="Link giữ nguyên mùa, bộ lọc và đội đang chọn" data-i18n="copyLink" data-i18n-title="copyLinkTitle">Sao chép link</button>
+      <button type="button" id="copy-link" class="ghost" title="Link giữ nguyên mùa, bộ lọc và đội đang chọn" data-i18n-title="copyLinkTitle"><span class="btn-icon" data-icon="link"></span><span data-i18n="copyLink">Sao chép link</span></button>
     </section>
 
     <section id="comps-section" class="card" hidden>
@@ -323,8 +323,8 @@
         <canvas id="share-canvas" width="1200" height="630"></canvas>
       </div>
       <div class="share-actions">
-        <button type="button" id="share-download-btn" class="primary-btn" data-i18n="shareDownload">Tải ảnh PNG</button>
-        <button type="button" id="share-copy-btn" class="ghost" data-i18n="shareCopy">Sao chép ảnh</button>
+        <button type="button" id="share-download-btn" class="primary-btn"><span class="btn-icon" data-icon="download"></span><span data-i18n="shareDownload">Tải ảnh PNG</span></button>
+        <button type="button" id="share-copy-btn" class="ghost"><span class="btn-icon" data-icon="copy"></span><span data-i18n="shareCopy">Sao chép ảnh</span></button>
         <button type="button" id="share-dismiss-btn" class="ghost" data-i18n="shareClose">Đóng</button>
       </div>
     </div>
@@ -332,12 +332,12 @@
 
   <footer class="foot">
     <div data-i18n="footerText">Dữ liệu lấy từ MetaTFT (API không chính thức). Đội hình được ghép với các comp meta MetaTFT lưu cho từng mùa.</div>
-    <div class="foot-meta">k-tft · <span class="app-version">v1.3.7</span></div>
+    <div class="foot-meta">k-tft · <span class="app-version">v1.3.8</span> · <a href="design/" class="foot-link">Design System</a></div>
   </footer>
 
-  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.3.7</div>
+  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.3.8</div>
 
-  <script type="module" src="app.js?v=1.3.7"></script>
+  <script type="module" src="app.js?v=1.3.8"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

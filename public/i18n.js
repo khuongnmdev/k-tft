@@ -250,7 +250,7 @@ export const TRANSLATIONS = {
     cmpSeasonRankHint: 'So sánh rank qua tất cả các mùa từ mùa đầu tiên của các kỳ thủ.',
 
     // Compare (2-3 players)
-    compareBtn: '⚔️ So sánh',
+    compareBtn: 'So sánh',
     compareModalTitle: 'So sánh kỳ thủ (2–3 người)',
     compareInputPlaceholder: 'Nhập Riot ID đối thủ 1 (Tên#Tag)...',
     compareInput2Placeholder: 'Đối thủ 2 — tuỳ chọn (Tên#Tag)...',
@@ -274,8 +274,8 @@ export const TRANSLATIONS = {
     cmpLoading: 'Đang tải {season}của {names}…',
     cmpMissingPlayers: 'Link so sánh cần ít nhất 2 người chơi. Mở trang một kỳ thủ rồi bấm "So sánh".',
     cmpNotFound: 'MetaTFT chưa có dữ liệu của {name}#{tag}. Mở trang kỳ thủ đó, bấm "Cập nhật" rồi thử lại.',
-    cmpSwap: '⇄ Đổi thứ tự',
-    cmpAddPlayer: '+ Thêm người thứ 3',
+    cmpSwap: 'Đổi thứ tự',
+    cmpAddPlayer: 'Thêm người thứ 3',
     cmpAddModalTitle: 'Thêm kỳ thủ thứ 3',
     cmpAddSubmit: 'Thêm vào so sánh',
     cmpDuplicatePlayer: 'Kỳ thủ này đã có trong danh sách so sánh.',
@@ -308,7 +308,7 @@ export const TRANSLATIONS = {
     filtersToggleHide: 'Ẩn bộ lọc ▴',
 
     // Share Card
-    shareBtn: '📸 Chia sẻ thẻ',
+    shareBtn: 'Chia sẻ thẻ',
     shareModalTitle: 'Thẻ thông tin kỳ thủ',
     shareModalDesc: 'Ảnh thẻ profile chuẩn eSports được tạo tự động để bạn chia sẻ lên Facebook, Discord hoặc gửi cho bạn bè.',
     shareDownload: 'Tải ảnh PNG',
@@ -589,7 +589,7 @@ export const TRANSLATIONS = {
     cmpSeasonRankHint: 'Compare ranked progression across all seasons from the earliest set.',
 
     // Compare (2-3 players)
-    compareBtn: '⚔️ Compare',
+    compareBtn: 'Compare',
     compareModalTitle: 'Compare Players (2–3)',
     compareInputPlaceholder: 'Opponent 1 Riot ID (Name#Tag)...',
     compareInput2Placeholder: 'Opponent 2 — optional (Name#Tag)...',
@@ -613,8 +613,8 @@ export const TRANSLATIONS = {
     cmpLoading: 'Loading {season}for {names}…',
     cmpMissingPlayers: 'This compare link needs at least 2 players. Open a player page and press "Compare".',
     cmpNotFound: 'MetaTFT has no data for {name}#{tag} yet. Open that player page, press "Refresh" and try again.',
-    cmpSwap: '⇄ Rotate order',
-    cmpAddPlayer: '+ Add 3rd player',
+    cmpSwap: 'Rotate order',
+    cmpAddPlayer: 'Add 3rd player',
     cmpAddModalTitle: 'Add 3rd Player',
     cmpAddSubmit: 'Add to comparison',
     cmpDuplicatePlayer: 'This player is already in the comparison.',
@@ -647,7 +647,7 @@ export const TRANSLATIONS = {
     filtersToggleHide: 'Hide filters ▴',
 
     // Share Card
-    shareBtn: '📸 Share Card',
+    shareBtn: 'Share Card',
     shareModalTitle: 'Player Card Showcase',
     shareModalDesc: 'Auto-generated eSports-grade profile banner ready to share on Discord, Facebook or with friends.',
     shareDownload: 'Download PNG',
