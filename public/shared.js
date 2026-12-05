@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.8';
-import * as i18n from './i18n.js?v=1.3.8';
-import { icon } from './icons.js?v=1.3.8';
+import * as core from './core.js?v=1.3.9';
+import * as i18n from './i18n.js?v=1.3.9';
+import { icon } from './icons.js?v=1.3.9';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -85,9 +85,71 @@ export const num = (v, d = 2) => (v == null ? '—' : v.toFixed(d));
 export const signed = (v, d = 0) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(d)}`);
 export const signCls = (v) => (v == null || v === 0 ? 'muted' : v > 0 ? 'pos' : 'neg');
 
-// ---------- MetaTFT API ----------
+// ---------- MetaTFT / k-tft-api Client ----------
 
-let forceDirect = false;
+export const DEFAULT_API_BASE = 'https://tft-api.k-apps.dev';
+export const API_BASE_STORAGE_KEY = 'k-tft:api-base';
+
+const REMOTE_COOLDOWN_MS = 60_000;
+const REMOTE_TIMEOUT_MS = 12_000;
+const REMOTE_REFRESH_TIMEOUT_MS = 20_000;
+
+let localApiUnavailable = false;
+let remoteDownUntil = 0;
+
+function readApiBaseOverride() {
+  if (typeof window !== 'undefined' && typeof window.KTFT_API_BASE === 'string' && window.KTFT_API_BASE.trim()) {
+    return window.KTFT_API_BASE.trim().replace(/\/+$/, '');
+  }
+  try {
+    const saved = localStorage.getItem(API_BASE_STORAGE_KEY)?.trim();
+    if (saved) return saved.replace(/\/+$/, '');
+  } catch {
+    /* storage unavailable */
+  }
+  return '';
+}
+
+function isKnownStaticHost() {
+  const { hostname, protocol } = window.location;
+  return (
+    protocol === 'file:' ||
+    hostname.endsWith('.github.io') ||
+    hostname === 'github.io' ||
+    hostname.endsWith('.pages.dev') ||
+    hostname === 'pages.dev'
+  );
+}
+
+function isJsonResponse(res) {
+  return (res.headers.get('content-type') || '').toLowerCase().includes('application/json');
+}
+
+async function fetchWithTimeout(url, timeoutMs) {
+  if (!timeoutMs || typeof AbortController === 'undefined') return fetch(url);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function parseApiResponse(res) {
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* non-JSON body */
+  }
+  if (!res.ok) {
+    const err = new Error(body?.error || body?.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
 
 function toDirectUrl(path) {
   const u = new URL(path, window.location.origin);
@@ -141,43 +203,51 @@ function toDirectUrl(path) {
 }
 
 export async function api(path) {
-  const isStatic =
-    forceDirect ||
-    window.location.hostname.endsWith('github.io') ||
-    window.location.hostname.endsWith('pages.dev') ||
-    window.location.protocol === 'file:';
-
-  let targetUrl = isStatic ? toDirectUrl(path) : path;
-  let res;
-  try {
-    res = await fetch(targetUrl);
-    if (!res.ok && res.status === 404 && !isStatic && path.startsWith('/api/')) {
-      forceDirect = true;
-      targetUrl = toDirectUrl(path);
-      res = await fetch(targetUrl);
-    }
-  } catch (netErr) {
-    if (!isStatic && path.startsWith('/api/')) {
-      forceDirect = true;
-      targetUrl = toDirectUrl(path);
-      res = await fetch(targetUrl);
-    } else {
-      throw netErr;
-    }
+  if (!path.startsWith('/api/')) {
+    return parseApiResponse(await fetch(path));
   }
 
-  let body = null;
-  try {
-    body = await res.json();
-  } catch {
-    /* non-JSON body */
+  const override = readApiBaseOverride();
+  if (override.toLowerCase() === 'direct') {
+    return parseApiResponse(await fetch(toDirectUrl(path)));
   }
-  if (!res.ok) {
-    const err = new Error(body?.error || body?.message || `HTTP ${res.status}`);
-    err.status = res.status;
-    throw err;
+
+  // 1. Local same-origin `/api/*` proxy (server.js) when not on known static hosting and no explicit override.
+  if (!override && !localApiUnavailable && !isKnownStaticHost()) {
+    try {
+      const res = await fetch(path);
+      // A non-JSON 404 (e.g. static dev server HTML 404) means no local /api proxy is running.
+      // A JSON 404 (e.g. MetaTFT player not found via server.js) is genuine and must be preserved.
+      if (res.status === 404 && !isJsonResponse(res)) {
+        localApiUnavailable = true;
+      } else {
+        return parseApiResponse(res);
+      }
+    } catch {
+      localApiUnavailable = true;
+    }
   }
-  return body;
+
+  // 2. Primary backend: k-tft-api (https://tft-api.k-apps.dev or explicit override).
+  const remoteBase = override || DEFAULT_API_BASE;
+  if (remoteBase && Date.now() >= remoteDownUntil) {
+    const timeoutMs = path.startsWith('/api/refresh') ? REMOTE_REFRESH_TIMEOUT_MS : REMOTE_TIMEOUT_MS;
+    try {
+      const res = await fetchWithTimeout(`${remoteBase}${path}`, timeoutMs);
+      if (res.status < 500) {
+        // Preserve 2xx and genuine 4xx (including 404 on /api/profile so auto-refresh triggers).
+        return parseApiResponse(res);
+      }
+      if (res.status === 503 || res.status === 504 || res.status >= 520) {
+        remoteDownUntil = Date.now() + REMOTE_COOLDOWN_MS;
+      }
+    } catch {
+      remoteDownUntil = Date.now() + REMOTE_COOLDOWN_MS;
+    }
+  }
+
+  // 3. Automatic seamless fallback: direct MetaTFT CORS call.
+  return parseApiResponse(await fetch(toDirectUrl(path)));
 }
 
 const lookupCache = new Map();
