@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.11';
-import * as i18n from './i18n.js?v=1.3.11';
+import * as core from './core.js?v=1.3.12';
+import * as i18n from './i18n.js?v=1.3.12';
 import {
   esc,
   pct,
@@ -8,6 +8,8 @@ import {
   signed,
   signCls,
   api,
+  getResponseMeta,
+  syncFavoritesFromServer,
   getLookup,
   getComps,
   profileQuery,
@@ -26,7 +28,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.11';
+} from './shared.js?v=1.3.12';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -144,7 +146,7 @@ async function load() {
       syncCachedPlayer(state.players[i], profile, { loadedSet: set, currentSet: state.currentSet });
       const all = core.processProfile(profile, state.lk, set);
       core.classify(all, state.mode, clusters, t);
-      return { player: state.players[i], profile, all };
+      return { player: state.players[i], profile, all, profileSource: getResponseMeta(profile)?.source ?? null };
     });
 
     renderSeasonOptions();
@@ -283,6 +285,10 @@ function playerCardHtml(d, i, wins, scored, removable) {
     const fKey = d.last10.trend === 'hot' ? 'formHot' : d.last10.trend === 'cold' ? 'formCold' : 'formSteady';
     formHtml = `<span class="form-pill trend-${d.last10.trend}" title="${t('formLast10')}">${t(fKey, { avg: d.last10.avgPlace.toFixed(1) })}</span>`;
   }
+  const dbHistoryHtml =
+    d.profileSource === 'remote' && d.all.length > 0
+      ? `<span class="db-history-pill" title="${esc(t('dbHistoryTooltip', { n: d.all.length }))}"><span class="db-dot"></span>${esc(t('dbHistoryBadge', { n: d.all.length }))}</span>`
+      : '';
 
   const psKey = `playstyle${d.dist.playstyle[0].toUpperCase()}${d.dist.playstyle.slice(1)}`;
   const playstyleHtml = d.dist.total
@@ -318,6 +324,7 @@ function playerCardHtml(d, i, wins, scored, removable) {
             <div class="rank tier-${tier}"><span class="rank-dot"></span><span class="rank-name">${esc(d.ranked.rating_text ?? t('unranked'))}</span></div>
             ${streakHtml}
             ${formHtml}
+            ${dbHistoryHtml}
           </div>
           <div class="sub">${esc(core.regionToLabel(d.player.region))} · ${t('cmpGamesShown', { n: d.s.games, queue: queueLabel })}</div>
           <div class="cmp-mobile-score">${wins}/${scored}</div>
@@ -1431,6 +1438,7 @@ function init() {
     }, 1500);
   });
 
+  syncFavoritesFromServer();
   if (state.players.length < 2) {
     setStatus(t('cmpMissingPlayers'), true);
     return;

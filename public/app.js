@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.11';
-import * as i18n from './i18n.js?v=1.3.11';
+import * as core from './core.js?v=1.3.12';
+import * as i18n from './i18n.js?v=1.3.12';
 import {
   esc,
   pct,
@@ -7,6 +7,9 @@ import {
   signed,
   signCls,
   api,
+  getResponseMeta,
+  syncFavoritesFromServer,
+  syncServerFavorite,
   getLookup,
   getComps,
   getCompsStats,
@@ -24,7 +27,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.11';
+} from './shared.js?v=1.3.12';
 
 const t = i18n.t;
 
@@ -50,6 +53,7 @@ const state = {
   set: null,
   seasons: new Map(), // set -> ranked rating text, for the loaded player
   profile: null,
+  profileSource: null,
   lk: null,
   clusters: [],
   all: [],
@@ -220,6 +224,7 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
     state.player = player;
     state.set = wanted;
     state.profile = profile;
+    state.profileSource = getResponseMeta(profile)?.source ?? null;
     state.lk = core.buildLookups(setData);
     const compsSet = comps?.tft_set ?? comps?.results?.data?.tft_set;
     state.clusters = compsSet === wanted ? core.buildClusters(comps, state.lk) : [];
@@ -431,9 +436,10 @@ function toggleFavorite(player) {
   }
   saveFavorites(list);
   renderFavoritesBar();
+  const pinned = isFavorite(player);
+  syncServerFavorite(player, pinned);
   const starBtn = $('btn-favorite');
-  if (starBtn) {
-    const pinned = isFavorite(player);
+  if (starBtn && state.player && playerKey(state.player) === key) {
     starBtn.classList.toggle('pinned', pinned);
     starBtn.innerHTML = icon(pinned ? 'favoriteFilled' : 'favorites');
     starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
@@ -727,6 +733,11 @@ function renderPlayerCard(matches, groups) {
     formHtml = `<span class="form-pill trend-${last10.trend}" title="${t('formLast10')}">${t(fKey, { avg: last10.avgPlace.toFixed(1) })}</span>`;
   }
 
+  const dbHistoryHtml =
+    state.profileSource === 'remote' && state.all.length > 0
+      ? `<span class="db-history-pill" title="${esc(t('dbHistoryTooltip', { n: state.all.length }))}"><span class="db-dot"></span>${esc(t('dbHistoryBadge', { n: state.all.length }))}</span>`
+      : '';
+
   const actionsHtml = `
     <div class="player-actions">
       <button type="button" id="btn-compare-modal" class="action-btn" title="${t('compareModalTitle')}"><span class="btn-icon">${icon('compare')}</span><span>${t('compareBtn')}</span></button>
@@ -748,6 +759,7 @@ function renderPlayerCard(matches, groups) {
           </div>
           ${streakHtml}
           ${formHtml}
+          ${dbHistoryHtml}
         </div>
         <div class="sub">${esc(seasonLabel)} · ${t('rankedGamesCount', { n: ranked.num_games ?? 0 })}${serverRankHtml}</div>
         ${peakRankHtml}
@@ -2605,6 +2617,19 @@ function init() {
   // Setup tabs & favorites
   setupTabs();
   setupFavoritesBar();
+  syncFavoritesFromServer().then(({ merged }) => {
+    if (!merged) return;
+    renderFavoritesBar();
+    if (state.player) {
+      const starBtn = $('btn-favorite');
+      if (starBtn) {
+        const pinned = isFavorite(state.player);
+        starBtn.classList.toggle('pinned', pinned);
+        starBtn.innerHTML = icon(pinned ? 'favoriteFilled' : 'favorites');
+        starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
+      }
+    }
+  });
   setupCompareModal();
   setupShareModal();
 

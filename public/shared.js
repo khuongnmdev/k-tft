@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.11';
-import * as i18n from './i18n.js?v=1.3.11';
-import { icon } from './icons.js?v=1.3.11';
+import * as core from './core.js?v=1.3.12';
+import * as i18n from './i18n.js?v=1.3.12';
+import { icon } from './icons.js?v=1.3.12';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -93,9 +93,30 @@ export const API_BASE_STORAGE_KEY = 'k-tft:api-base';
 const REMOTE_COOLDOWN_MS = 60_000;
 const REMOTE_TIMEOUT_MS = 12_000;
 const REMOTE_REFRESH_TIMEOUT_MS = 20_000;
+const REMOTE_PLAYERS_TIMEOUT_MS = 6_000;
 
 let localApiUnavailable = false;
 let remoteDownUntil = 0;
+const responseMeta = new WeakMap();
+
+export function getResponseMeta(obj) {
+  return obj && typeof obj === 'object' ? responseMeta.get(obj) ?? null : null;
+}
+
+function tagResponseMeta(body, meta) {
+  if (body && typeof body === 'object') responseMeta.set(body, meta);
+  return body;
+}
+
+export function isRemoteApiDisabled() {
+  return readApiBaseOverride().toLowerCase() === 'direct';
+}
+
+function getRemoteApiBase() {
+  const override = readApiBaseOverride();
+  if (override.toLowerCase() === 'direct') return '';
+  return override || DEFAULT_API_BASE;
+}
 
 function readApiBaseOverride() {
   if (typeof window !== 'undefined' && typeof window.KTFT_API_BASE === 'string' && window.KTFT_API_BASE.trim()) {
@@ -125,12 +146,12 @@ function isJsonResponse(res) {
   return (res.headers.get('content-type') || '').toLowerCase().includes('application/json');
 }
 
-async function fetchWithTimeout(url, timeoutMs) {
-  if (!timeoutMs || typeof AbortController === 'undefined') return fetch(url);
+async function fetchWithTimeout(url, timeoutMs, init = undefined) {
+  if (!timeoutMs || typeof AbortController === 'undefined') return fetch(url, init);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: ctrl.signal });
+    return await fetch(url, { ...init, signal: ctrl.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -209,7 +230,8 @@ export async function api(path) {
 
   const override = readApiBaseOverride();
   if (override.toLowerCase() === 'direct') {
-    return parseApiResponse(await fetch(toDirectUrl(path)));
+    const body = await parseApiResponse(await fetch(toDirectUrl(path)));
+    return tagResponseMeta(body, { source: 'direct', cache: null });
   }
 
   // 1. Local same-origin `/api/*` proxy (server.js) when not on known static hosting and no explicit override.
@@ -221,7 +243,8 @@ export async function api(path) {
       if (res.status === 404 && !isJsonResponse(res)) {
         localApiUnavailable = true;
       } else {
-        return parseApiResponse(res);
+        const body = await parseApiResponse(res);
+        return tagResponseMeta(body, { source: 'local', cache: res.headers.get('x-cache') || null });
       }
     } catch {
       localApiUnavailable = true;
@@ -236,7 +259,8 @@ export async function api(path) {
       const res = await fetchWithTimeout(`${remoteBase}${path}`, timeoutMs);
       if (res.status < 500) {
         // Preserve 2xx and genuine 4xx (including 404 on /api/profile so auto-refresh triggers).
-        return parseApiResponse(res);
+        const body = await parseApiResponse(res);
+        return tagResponseMeta(body, { source: 'remote', cache: res.headers.get('x-cache') || null });
       }
       if (res.status === 503 || res.status === 504 || res.status >= 520) {
         remoteDownUntil = Date.now() + REMOTE_COOLDOWN_MS;
@@ -247,7 +271,117 @@ export async function api(path) {
   }
 
   // 3. Automatic seamless fallback: direct MetaTFT CORS call.
-  return parseApiResponse(await fetch(toDirectUrl(path)));
+  const body = await parseApiResponse(await fetch(toDirectUrl(path)));
+  return tagResponseMeta(body, { source: 'direct', cache: null });
+}
+
+// Persistent player list & favorites endpoints on k-tft-api (gracefully no-ops in direct/offline mode).
+export async function fetchServerPlayers({ favorites = null, query = '' } = {}) {
+  const remoteBase = getRemoteApiBase();
+  if (!remoteBase || Date.now() < remoteDownUntil) return null;
+  const sp = new URLSearchParams();
+  if (favorites === true) sp.set('favorites', 'true');
+  else if (favorites === false) sp.set('favorites', 'false');
+  if (query && query.trim()) sp.set('q', query.trim());
+  const qs = sp.toString();
+  try {
+    const res = await fetchWithTimeout(`${remoteBase}/api/players${qs ? `?${qs}` : ''}`, REMOTE_PLAYERS_TIMEOUT_MS);
+    if (!res.ok || !isJsonResponse(res)) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function syncServerFavorite(player, isFav) {
+  const remoteBase = getRemoteApiBase();
+  if (!remoteBase || Date.now() < remoteDownUntil) return null;
+  if (!player?.region || !player?.name || !player?.tag) return null;
+  try {
+    const res = await fetchWithTimeout(`${remoteBase}/api/players/favorite`, REMOTE_PLAYERS_TIMEOUT_MS, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        region: player.region,
+        name: player.name,
+        tag: player.tag,
+        favorite: Boolean(isFav),
+      }),
+    });
+    if (!res.ok || !isJsonResponse(res)) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function syncFavoritesFromServer(currentSet = null) {
+  const data = await fetchServerPlayers({ favorites: true });
+  const serverPlayers = Array.isArray(data?.players) ? data.players : [];
+  if (!serverPlayers.length) return { merged: false };
+
+  let list = [];
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    }
+  } catch {
+    return { merged: false };
+  }
+
+  const byKey = new Map(list.map((f, idx) => [pKey(f), idx]));
+  const next = list.slice();
+  let merged = false;
+
+  for (const sp of serverPlayers) {
+    if (!sp?.riot_name || !sp?.riot_tag) continue;
+    const region = sp.region_slug || core.REGIONS.find((r) => r.api === sp.region)?.slug || 'vn';
+    const key = pKey({ region, name: sp.riot_name, tag: sp.riot_tag });
+    const existingIdx = byKey.get(key);
+    if (existingIdx == null) {
+      byKey.set(key, next.length);
+      next.push({
+        region,
+        name: sp.riot_name,
+        tag: sp.riot_tag,
+        icon: sp.profile_icon_id ?? null,
+        rank: sp.rank_text ?? null,
+        rankTier: sp.tier || 'unranked',
+        games: sp.games ?? null,
+        set: currentSet ?? null,
+      });
+      merged = true;
+    } else {
+      const cur = next[existingIdx];
+      const enriched = {
+        ...cur,
+        icon: cur.icon ?? sp.profile_icon_id ?? null,
+        rank: cur.rank ?? sp.rank_text ?? null,
+        rankTier: cur.rankTier && cur.rankTier !== 'unranked' ? cur.rankTier : sp.tier || 'unranked',
+        games: cur.games ?? sp.games ?? null,
+      };
+      if (
+        enriched.icon !== cur.icon ||
+        enriched.rank !== cur.rank ||
+        enriched.rankTier !== cur.rankTier ||
+        enriched.games !== cur.games
+      ) {
+        next[existingIdx] = enriched;
+        merged = true;
+      }
+    }
+  }
+
+  if (merged) {
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    } catch {
+      return { merged: false };
+    }
+  }
+  return { merged, list: next };
 }
 
 const lookupCache = new Map();

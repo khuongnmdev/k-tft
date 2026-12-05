@@ -1540,6 +1540,26 @@ tbody tr.dim { opacity: 0.45; }
   color: #7db4f5;
   background: rgba(57, 135, 229, 0.1);
 }
+.db-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(25, 158, 112, 0.35);
+  background: rgba(25, 158, 112, 0.1);
+  color: #5cd6aa;
+  letter-spacing: 0.15px;
+}
+.db-history-pill .db-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38c996;
+  flex-shrink: 0;
+}
 
 /* ---------- Placement Distribution & Playstyle ---------- */
 
@@ -2442,6 +2462,7 @@ tbody tr.dim { opacity: 0.45; }
   }
   .cmp-head:not(.expanded) .streak-badge,
   .cmp-head:not(.expanded) .form-pill,
+  .cmp-head:not(.expanded) .db-history-pill,
   .cmp-head:not(.expanded) .cmp-player-meta,
   .cmp-head:not(.expanded) .player-titles {
     display: none;

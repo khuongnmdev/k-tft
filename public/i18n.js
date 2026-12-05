@@ -349,6 +349,10 @@ export const TRANSLATIONS = {
     queueHyperRoll: 'Siêu tốc',
     queueDoubleUp: 'Double Up',
 
+    // Persistent SQLite history badge
+    dbHistoryBadge: 'DB · {n} trận',
+    dbHistoryTooltip: 'Lịch sử {n} trận được tích lũy và lưu trữ lâu dài trên k-tft-api (SQLite)',
+
     // Footer
     footerText: 'Dữ liệu lấy từ MetaTFT (API không chính thức). Đội hình được ghép với các comp meta MetaTFT lưu cho từng mùa.',
   },
@@ -696,6 +700,10 @@ export const TRANSLATIONS = {
     queueNormal: 'Normal',
     queueHyperRoll: 'Hyper Roll',
     queueDoubleUp: 'Double Up',
+
+    // Persistent SQLite history badge
+    dbHistoryBadge: 'DB · {n} games',
+    dbHistoryTooltip: '{n} matches accumulated and persisted in k-tft-api (SQLite)',
 
     // Footer
     footerText: 'Data sourced from MetaTFT (unofficial API). Compositions are matched against MetaTFT season meta comps.',
