@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ["main"]
+    paths-ignore:
+      - "AGENTS.md"
+      - "README.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -18,11 +22,18 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify JS syntax & Service Worker placeholder
+        run: |
+          for f in public/*.js; do
+            node --check "$f"
+          done
+          grep -q "const BUILD = '__BUILD__';" public/sw.js
 
       # A new build id changes sw.js, which is what makes open tabs fetch the new bundle and reload.
       - name: Stamp build id into the service worker
@@ -40,4 +51,12 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Retry Deploy to GitHub Pages (on transient Pages error)
+        if: steps.deployment.outcome == 'failure'
+        id: deployment_retry
+        uses: actions/deploy-pages@v4
+        with:
+          timeout: 600000

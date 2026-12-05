@@ -49,11 +49,14 @@ description: Project architecture, conventions, versioning, and deployment rules
 - Test static hosting locally: `python -m http.server 3001 --directory public`.
 - Default 3-player compare test fixture (use when testing compare UI locally or on Pages):
   - `compare.html?r1=vn&id1=Akite+B%C3%A1nh+M%C3%AC%23akite&r2=vn&id2=Tejaz%239101&r3=vn&id3=Subin2020%234974&s=TFTSet19`
-- Before pushing to `main`:
-  1. Syntax-check JS files (`node --check`).
-  2. Verify UI in browser with 0 console errors.
-  3. Bump version across all 7 files (Section 3).
-  4. Commit and push to `origin/main`, then confirm GitHub Actions `Deploy to GitHub Pages` succeeds.
+- **Mandatory CI-Parity & Deploy Gate (before reporting any feature done, committing, or pushing to `main`)**:
+  - Always run these exact checks matching `.github/workflows/deploy.yml` locally first so GitHub Pages deploy never fails:
+    1. `node --check` on all modified JS files in `public/` (and `server.js` if touched).
+    2. Verify `public/sw.js` still contains `const BUILD = '__BUILD__';` (deploy workflow stamps `__BUILD__` and fails if missing or duplicated).
+    3. Verify `TRANSLATIONS.vi` and `TRANSLATIONS.en` key parity in `public/i18n.js` and 0 `console.log` debug statements in `public/`.
+    4. Bump version across all 7 files (Section 3) and confirm with `git grep` that no stale version string remains.
+    5. Verify UI in browser with 0 console errors before pushing to `origin/main`, then confirm GitHub Actions `Deploy to GitHub Pages` succeeds.
+  - Do NOT report a feature complete, commit, or push if any check fails.
 
 ## 7. Owner Preferences (Machine-Wide)
 - When asking the owner for a decision or approval, use `ask_question` with two options: `OK (duyệt)` and `Reject (không đồng ý)` (no Modify option; the UI provides Other).
