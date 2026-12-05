@@ -94,19 +94,32 @@ button, input, select { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--border);
 }
 
-.brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; }
-.brand span { font-weight: 400; color: var(--text-muted); font-size: 14px; margin-left: 6px; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+.brand-logo { width: 26px; height: 26px; flex: none; display: inline-block; }
+.brand .brand-sub { font-weight: 500; color: var(--text-muted); font-size: 13px; }
+.brand .app-version-badge,
 .app-version-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  letter-spacing: 0.3px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid #3e3e3a;
+  color: #4e9af1;
+  letter-spacing: 0.2px;
+  line-height: 1.4;
 }
 
 .topbar-right { display: flex; align-items: center; gap: 10px; }
@@ -444,8 +457,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 40px; display: grid
 .card-head h2 { margin: 0; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
 .mastery-col h3 { display: inline-flex; align-items: center; gap: 7px; }
 .k-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.18em; display: inline-block; }
-.brand { display: inline-flex; align-items: center; gap: 8px; }
-.brand-logo { width: 24px; height: 24px; flex: none; display: inline-block; }
 .sec-icon { display: inline-flex; align-items: center; color: var(--accent); font-size: 1.05em; }
 .btn-icon { display: inline-flex; align-items: center; margin-right: 5px; opacity: 0.9; }
 button.ghost, button.primary-btn, .action-btn { display: inline-flex; align-items: center; justify-content: center; }
