@@ -121,14 +121,22 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
 }
 
 async function serveStatic(pathname, res) {
-  const rel = normalize(decodeURIComponent(pathname === '/' ? '/index.html' : pathname)).replace(/^([/\\])+/, '');
-  const file = join(PUBLIC_DIR, rel);
+  const cleanPath = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+  const rel = normalize(decodeURIComponent(cleanPath)).replace(/^([/\\])+/, '');
+  let file = join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
   try {
     const data = await readFile(file);
     send(res, 200, data, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
   } catch {
-    send(res, 404, 'Not found', 'text/plain');
+    try {
+      const idxFile = join(file, 'index.html');
+      if (!idxFile.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
+      const data = await readFile(idxFile);
+      send(res, 200, data, MIME['.html']);
+    } catch {
+      send(res, 404, 'Not found', 'text/plain');
+    }
   }
 }
 

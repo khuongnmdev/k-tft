@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k-tft · Design System, Logo &amp; Icon Library</title>
+  <meta name="description" content="Hệ thống thiết kế, bộ logo, color tokens, 62 icon SVG và component patterns của k-tft.">
+  <meta name="theme-color" content="#121211">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121211;
+      --surface-1: #1a1a19;
+      --surface-2: #232321;
+      --surface-3: #2b2b28;
+      --border: #2e2e2b;
+      --border-strong: #3e3e3a;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8e8d86;
+      --accent: #4e9af1;
+      --orange: #f1704e;
+      --win-text: #38c996;
+      --gold: #e9b949;
+      --critical-text: #ef7070;
+      --preview-color: #f0efec;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(18, 18, 17, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand-link img { width: 26px; height: 26px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-pills a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .nav-pills a:hover { border-color: var(--accent); color: var(--text-primary); }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px 72px;
+      display: grid;
+      gap: 32px;
+    }
+
+    .sec {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      scroll-margin-top: 72px;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 { margin: 0; font-size: 18px; display: inline-flex; align-items: center; gap: 8px; }
+    .sec-head p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+    /* Brand & Logo Showcase */
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .logo-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 130px auto;
+    }
+    .logo-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+    }
+    .logo-stage.dark { background: #121211; }
+    .logo-stage.surface { background: #1f1f1d; }
+    .logo-stage.light { background: #f3f2ee; color: #121211; }
+    .logo-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -0.5px;
+    }
+    .logo-lockup span.sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      display: block;
+      margin-top: -2px;
+    }
+    .logo-caption {
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Token Swatches */
+    .token-group-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin: 16px 0 10px;
+    }
+    .token-group-title:first-of-type { margin-top: 0; }
+    .token-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .token-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      transition: border-color 0.15s;
+    }
+    .token-chip:hover { border-color: var(--accent); }
+    .token-color {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex: none;
+    }
+    .token-info { min-width: 0; }
+    .token-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .token-hex { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, monospace; }
+
+    /* Patterns Preview */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .pattern-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+    .pattern-box h3 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .demo-stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .demo-stat-label {
+      grid-column: 1 / -1;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .demo-stat-val {
+      background: var(--surface-1);
+      border-radius: 6px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .demo-stat-val.win { background: rgba(56, 201, 150, 0.16); color: #38c996; }
+    .demo-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .demo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+    }
+    .arch-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: grid;
+      gap: 6px;
+    }
+    .arch-list code {
+      background: var(--surface-1);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    /* Icon Library */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px;
+      height: 36px;
+      flex: 1 1 220px;
+      max-width: 320px;
+    }
+    .search-box input {
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text-primary);
+      font-size: 13px;
+      width: 100%;
+    }
+    .swatches { display: flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(78, 154, 241, 0.45); }
+
+    .cat-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .icon-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 10px;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      text-align: center;
+      cursor: pointer;
+      color: inherit;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .icon-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .icon-sizes {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--preview-color);
+    }
+    .icon-sizes .s16 svg { width: 16px; height: 16px; }
+    .icon-sizes .s20 svg { width: 20px; height: 20px; }
+    .icon-sizes .s24 svg { width: 24px; height: 24px; }
+    .icon-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .icon-label { font-size: 11.5px; color: var(--text-secondary); }
+    .k-icon { width: 1.15em; height: 1.15em; vertical-align: -0.18em; display: inline-block; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--surface-3);
+      border: 1px solid var(--accent);
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand-link" href="../">
+      <img src="../favicon.svg" alt="k-tft">
+      <span>k-tft</span>
+      <span class="badge">Design System</span>
+    </a>
+    <nav class="nav-pills">
+      <a href="#logo">Logo &amp; Brand</a>
+      <a href="#tokens">Color Tokens</a>
+      <a href="#patterns">Design Patterns</a>
+      <a href="#icons">62 Icons</a>
+      <a href="../">← Về App</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- 1. Brand & Logo -->
+    <section class="sec" id="logo">
+      <div class="sec-head">
+        <h2>Logo &amp; Brand Identity</h2>
+        <p>Lục giác chiến thuật TFT + chữ "k" + ngôi sao hạng — dùng đồng bộ cho Favicon, PWA và Topbar.</p>
+      </div>
+      <div class="logo-grid">
+        <div class="logo-card">
+          <div class="logo-stage dark">
+            <img src="../favicon.svg" width="68" height="68" alt="k-tft Logomark">
+          </div>
+          <div class="logo-caption"><span>Primary Logomark</span><code>favicon.svg</code></div>
+        </div>
+        <div class="logo-card">
+          <div class="logo-stage surface">
+            <div class="logo-lockup">
+              <img src="../favicon.svg" width="44" height="44" alt="">
+              <div>k-tft<span class="sub">TFT Stats &amp; Compare</span></div>
+            </div>
+          </div>
+          <div class="logo-caption"><span>Horizontal Lockup (Dark)</span><code>Topbar / Share</code></div>
+        </div>
+        <div class="logo-card">
+          <div class="logo-stage light">
+            <div class="logo-lockup">
+              <img src="../favicon.svg" width="44" height="44" alt="">
+              <div>k-tft<span class="sub" style="color:#5c5b57">TFT Stats &amp; Compare</span></div>
+            </div>
+          </div>
+          <div class="logo-caption"><span>Horizontal Lockup (Light)</span><code>Docs / Print</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Color Tokens -->
+    <section class="sec" id="tokens">
+      <div class="sec-head">
+        <h2>Design Tokens &amp; Palette</h2>
+        <p>Bấm vào bất kỳ ô màu nào để sao chép mã Hex.</p>
+      </div>
+      <div id="token-groups"></div>
+    </section>
+
+    <!-- 3. Design Patterns -->
+    <section class="sec" id="patterns">
+      <div class="sec-head">
+        <h2>UI &amp; Architecture Patterns</h2>
+        <p>Các mẫu thiết kế cốt lõi giúp app nhẹ, không build step và hiển thị rõ cả 3 kỳ thủ trên Mobile 393px.</p>
+      </div>
+      <div class="pattern-grid">
+        <div class="pattern-box">
+          <h3>2-Row Stat Matrix (Mobile 393px)</h3>
+          <div class="demo-stat-row">
+            <div class="demo-stat-label">Tỉ lệ Top 4</div>
+            <div class="demo-stat-val">48.3%</div>
+            <div class="demo-stat-val">52.9%</div>
+            <div class="demo-stat-val win">63.6%</div>
+          </div>
+          <div class="demo-stat-row">
+            <div class="demo-stat-label">Hạng trung bình</div>
+            <div class="demo-stat-val">4.62</div>
+            <div class="demo-stat-val">4.41</div>
+            <div class="demo-stat-val win">3.86</div>
+          </div>
+        </div>
+
+        <div class="pattern-box">
+          <h3>Semantic Status &amp; Side Pills</h3>
+          <div class="demo-pills">
+            <span class="demo-pill" style="border-color:#4e9af1;color:#4e9af1">● P1 · Akite 6/12</span>
+            <span class="demo-pill" style="border-color:#f1704e;color:#f1704e">● P2 · Tejaz 2/12</span>
+            <span class="demo-pill" style="border-color:#38c996;color:#38c996">● P3 · Subin 4/12</span>
+            <span class="demo-pill" style="background:rgba(56,201,150,0.16);border-color:#38c996;color:#38c996">Dẫn đầu chỉ số</span>
+            <span class="demo-pill" style="border-color:#e9b949;color:#e9b949">👑 Bài tủ</span>
+          </div>
+        </div>
+
+        <div class="pattern-box">
+          <h3>Architecture Patterns</h3>
+          <ul class="arch-list">
+            <li><strong>Pure Domain Core</strong>: toàn bộ tính rank, LP, clustering nằm trong <code>core.js</code> (không chạm DOM).</li>
+            <li><strong>Dual-Mode API Client</strong>: <code>shared.js</code> tự dùng <code>/api/*</code> trên local và gọi thẳng MetaTFT CORS trên GitHub Pages.</li>
+            <li><strong>URL-as-State</strong>: link chia sẻ lưu trọn kỳ thủ, mùa, chế độ, ngôn ngữ và đội đang chọn.</li>
+            <li><strong>Zero-Build PWA</strong>: <code>sw.js</code> đóng dấu commit SHA khi deploy, tab đang mở tự tải bản mới.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Icon Library -->
+    <section class="sec" id="icons">
+      <div class="sec-head">
+        <h2>Bộ Icon SVG <span class="badge" id="icon-count">62 icons</span></h2>
+        <p>24×24 viewBox · stroke-width 1.75 · duotone 14% · bấm vào thẻ để copy <code>icon('key')</code>.</p>
+      </div>
+      <div class="toolbar">
+        <div class="search-box">
+          <input id="filter-input" type="search" placeholder="Lọc theo tên hoặc key (vd: trophy, lp, meta)..." autocomplete="off">
+        </div>
+        <div class="swatches" title="Đổi màu xem trước">
+          <button type="button" class="swatch active" data-color="#f0efec" style="background:#f0efec" aria-label="Trắng ngà"></button>
+          <button type="button" class="swatch" data-color="#4e9af1" style="background:#4e9af1" aria-label="Xanh dương"></button>
+          <button type="button" class="swatch" data-color="#38c996" style="background:#38c996" aria-label="Xanh ngọc"></button>
+          <button type="button" class="swatch" data-color="#e9b949" style="background:#e9b949" aria-label="Vàng gold"></button>
+          <button type="button" class="swatch" data-color="#f1704e" style="background:#f1704e" aria-label="Cam san hô"></button>
+          <button type="button" class="swatch" data-color="#ef7070" style="background:#ef7070" aria-label="Đỏ"></button>
+        </div>
+      </div>
+      <div id="catalog"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Đã sao chép</div>
+
+  <script type="module">
+    import { icon, ICON_NAMES } from '../icons.js?v=1.3.7';
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+    }
+
+    // Tokens
+    const TOKEN_GROUPS = [
+      {
+        title: 'Surfaces & Borders',
+        items: [
+          ['Background', '#121211'],
+          ['Surface 1', '#1a1a19'],
+          ['Surface 2', '#232321'],
+          ['Border', '#2e2e2b'],
+          ['Text Primary', '#f0efec'],
+          ['Text Muted', '#8e8d86'],
+        ],
+      },
+      {
+        title: '3-Player Compare & Semantic',
+        items: [
+          ['Player 1 (Blue)', '#4e9af1'],
+          ['Player 2 (Orange)', '#f1704e'],
+          ['Player 3 (Green)', '#38c996'],
+          ['Winner / Pos', '#25c991'],
+          ['Gold / Crown', '#e9b949'],
+          ['Critical / Loss', '#ef7070'],
+        ],
+      },
+      {
+        title: 'Unit Cost Borders',
+        items: [
+          ['1-Cost', '#808080'],
+          ['2-Cost', '#11b288'],
+          ['3-Cost', '#207ac7'],
+          ['4-Cost', '#c440da'],
+          ['5-Cost', '#ffb93b'],
+        ],
+      },
+    ];
+
+    document.getElementById('token-groups').innerHTML = TOKEN_GROUPS.map(
+      (g) => `
+        <div class="token-group-title">${g.title}</div>
+        <div class="token-grid">
+          ${g.items
+            .map(
+              ([name, hex]) => `
+            <button type="button" class="token-chip" data-copy="${hex}">
+              <span class="token-color" style="background:${hex}"></span>
+              <span class="token-info"><div class="token-name">${name}</div><div class="token-hex">${hex}</div></span>
+            </button>`,
+            )
+            .join('')}
+        </div>`,
+    ).join('');
+
+    document.getElementById('token-groups').addEventListener('click', (e) => {
+      const btn = e.target.closest('.token-chip');
+      if (!btn) return;
+      navigator.clipboard?.writeText(btn.dataset.copy).catch(() => {});
+      showToast(`Đã chép ${btn.dataset.copy}`);
+    });
+
+    // Icons
+    const CATEGORIES = [
+      {
+        title: '1. Điều hướng & Thanh công cụ',
+        items: [
+          ['profile', 'Hồ sơ kỳ thủ'], ['meta', 'Meta Tier List'], ['compare', 'So sánh kỳ thủ'],
+          ['favorites', 'Yêu thích / Ghim'], ['favoriteFilled', 'Đã ghim'], ['recent', 'Gần đây'],
+          ['search', 'Tìm kiếm'], ['refresh', 'Cập nhật'],
+        ],
+      },
+      {
+        title: '2. Tiêu đề mục & Biểu đồ',
+        items: [
+          ['stats', 'Chỉ số đối đầu'], ['seasonHistory', 'Lịch sử các mùa'], ['lpClimb', 'Leo rank LP'],
+          ['lpCum', 'LP cộng dồn'], ['lpNet', 'LP ròng'], ['placement', 'Phân bố thứ hạng'],
+          ['summary', 'Tóm tắt KPI'], ['compTable', 'Đội hình đã chơi'], ['commonComps', 'Đội hình cùng chơi'],
+          ['topComps', 'Đội hình nhiều nhất'], ['mastery', 'Tướng & Trang bị'], ['matchHistory', 'Lịch sử trận'],
+          ['champions', 'Tướng gánh'], ['items', 'Trang bị yêu thích'],
+        ],
+      },
+      {
+        title: '3. Thao tác & Điều khiển',
+        items: [
+          ['swap', 'Đổi thứ tự'], ['link', 'Sao chép link'], ['share', 'Chia sẻ ảnh'],
+          ['download', 'Tải PNG'], ['copy', 'Sao chép'], ['addPlayer', 'Thêm người thứ 3'],
+          ['chevronDown', 'Mở rộng'], ['chevronUp', 'Thu gọn'], ['close', 'Đóng / Gỡ'],
+          ['filter', 'Bộ lọc'], ['check', 'Xác nhận'], ['back', 'Quay lại'],
+        ],
+      },
+      {
+        title: '4. Chỉ số & Phong độ',
+        items: [
+          ['trophy', 'Top 1 / Peak'], ['lp', 'Điểm LP'], ['games', 'Số trận'],
+          ['rank', 'Bậc xếp hạng'], ['serverRank', 'Hạng máy chủ'], ['winrate', 'Tỉ lệ Top 1'],
+          ['top4', 'Tỉ lệ Top 4'], ['avgPlace', 'Hạng TB'], ['eighthRate', 'Tỉ lệ về 8'],
+          ['level', 'Cấp TB'], ['round', 'Vòng TB'], ['streakHot', 'Chuỗi nóng'],
+          ['streakCold', 'Chuỗi lạnh'], ['formSteady', 'Ổn định'],
+        ],
+      },
+      {
+        title: '5. Lối chơi & Danh hiệu',
+        items: [
+          ['balanced', 'Cân bằng'], ['highRoller', 'Liều ăn nhiều'], ['champion', 'Nhà vô địch'],
+          ['stabilizer', 'Chắc bài'], ['consistent', 'Ổn định leo rank'], ['fast8th', 'Cóng tay / Tilt'],
+          ['specialist', 'Chuyên bài'], ['tilt', 'Cảnh báo Tilt'], ['firstOrEighth', '1 hoặc 8'],
+          ['bolt', 'Tốc độ'], ['flex', 'Linh hoạt'], ['medal', 'Kỳ cựu'],
+          ['sprout', 'Tân binh'], ['sparkle', 'Ngôi sao'],
+        ],
+      },
+    ];
+
+    document.getElementById('icon-count').textContent = `${ICON_NAMES.length} icons`;
+    const catalogEl = document.getElementById('catalog');
+    const filterInput = document.getElementById('filter-input');
+
+    function renderIcons(q = '') {
+      const needle = q.trim().toLowerCase();
+      catalogEl.innerHTML = CATEGORIES.map((cat) => {
+        const matched = cat.items.filter(([k, lbl]) => !needle || k.toLowerCase().includes(needle) || lbl.toLowerCase().includes(needle));
+        if (!matched.length) return '';
+        return `
+          <div class="cat-title">${cat.title} <span class="badge">${matched.length}</span></div>
+          <div class="icon-grid">
+            ${matched
+              .map(
+                ([k, lbl]) => `
+              <button type="button" class="icon-card" data-key="${k}">
+                <div class="icon-sizes">
+                  <span class="s16">${icon(k)}</span>
+                  <span class="s20">${icon(k)}</span>
+                  <span class="s24">${icon(k)}</span>
+                </div>
+                <div class="icon-key">${k}</div>
+                <div class="icon-label">${lbl}</div>
+              </button>`,
+              )
+              .join('')}
+          </div>`;
+      }).join('') || '<p style="color:var(--text-muted)">Không tìm thấy icon phù hợp.</p>';
+    }
+
+    renderIcons();
+    filterInput.addEventListener('input', () => renderIcons(filterInput.value));
+    catalogEl.addEventListener('click', (e) => {
+      const card = e.target.closest('.icon-card');
+      if (!card) return;
+      const snippet = `icon('${card.dataset.key}')`;
+      navigator.clipboard?.writeText(snippet).catch(() => {});
+      showToast(`Đã chép ${snippet}`);
+    });
+
+    document.querySelectorAll('.swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
+        sw.classList.add('active');
+        document.documentElement.style.setProperty('--preview-color', sw.dataset.color);
+      });
+    });
+  </script>
+</body>
+</html>
