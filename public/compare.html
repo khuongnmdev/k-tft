@@ -11,14 +11,19 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 
-  <link rel="stylesheet" href="style.css?v=1.3.10">
+  <link rel="stylesheet" href="style.css?v=1.3.11">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar cmp-topbar">
     <div class="cmp-topbar-head">
-      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.3.10</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
-      <div class="lang-dropdown" id="lang-dropdown">
+      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.3.11</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+      <div class="topbar-right">
+        <button type="button" id="density-toggle" class="density-btn" aria-pressed="false" title="Chuyển chế độ hiển thị Gọn / Thoáng" data-i18n-title="densityToggleTitle">
+          <span class="btn-icon" data-icon="density"></span>
+          <span class="density-label" data-i18n="densityComfortable">Thoáng</span>
+        </button>
+        <div class="lang-dropdown" id="lang-dropdown">
         <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ngôn ngữ / Language">
           <span class="lang-flag" id="current-lang-flag">
             <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
@@ -37,6 +42,7 @@
           </button>
         </div>
       </div>
+      </div>
     </div>
     <div class="cmp-toolbar">
       <div class="cmp-toolbar-selects">
@@ -53,6 +59,7 @@
       <div class="cmp-toolbar-actions">
         <button type="button" id="add-player" class="ghost"><span class="btn-icon" data-icon="addPlayer"></span><span data-i18n="cmpAddPlayer">+ Thêm người thứ 3</span></button>
         <button type="button" id="swap" class="ghost"><span class="btn-icon" data-icon="swap"></span><span data-i18n="cmpSwap">⇄ Đổi thứ tự</span></button>
+        <button type="button" id="cmp-share-btn" class="ghost" disabled><span class="btn-icon" data-icon="share"></span><span data-i18n="cmpShareBtn">Chia sẻ ảnh</span></button>
         <button type="button" id="copy-link" class="ghost"><span class="btn-icon" data-icon="link"></span><span data-i18n="copyLink">Sao chép link</span></button>
       </div>
     </div>
@@ -152,7 +159,26 @@
     </div>
   </dialog>
 
-  <script type="module" src="compare.js?v=1.3.10"></script>
+  <!-- Compare Share Card Modal -->
+  <dialog id="cmp-share-modal" class="modal">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h3 data-i18n="cmpShareModalTitle">Thẻ so sánh kỳ thủ</h3>
+        <button type="button" class="modal-close" id="cmp-share-close" aria-label="Close">✕</button>
+      </div>
+      <p class="hint" data-i18n="cmpShareModalDesc">Ảnh thẻ so sánh 1200×630 được tạo tự động để chia sẻ lên Discord, Facebook hoặc gửi bạn bè.</p>
+      <div class="share-canvas-wrap">
+        <canvas id="cmp-share-canvas" width="1200" height="630"></canvas>
+      </div>
+      <div class="share-actions">
+        <button type="button" id="cmp-share-download-btn" class="primary-btn"><span class="btn-icon" data-icon="download"></span><span data-i18n="shareDownload">Tải ảnh PNG</span></button>
+        <button type="button" id="cmp-share-copy-btn" class="ghost"><span class="btn-icon" data-icon="copy"></span><span data-i18n="shareCopy">Sao chép ảnh</span></button>
+        <button type="button" id="cmp-share-dismiss-btn" class="ghost" data-i18n="shareClose">Đóng</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="compare.js?v=1.3.11"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

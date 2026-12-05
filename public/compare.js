@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.10';
-import * as i18n from './i18n.js?v=1.3.10';
+import * as core from './core.js?v=1.3.11';
+import * as i18n from './i18n.js?v=1.3.11';
 import {
   esc,
   pct,
@@ -11,6 +11,7 @@ import {
   getLookup,
   getComps,
   profileQuery,
+  fetchPatch,
   fetchCurrentSet,
   syncCachedPlayer,
   FAVORITES_KEY,
@@ -20,11 +21,12 @@ import {
   icon,
   hydrateIcons,
   setupMobileAutoHideHeader,
+  setupDensityToggle,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.10';
+} from './shared.js?v=1.3.11';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -43,14 +45,19 @@ const state = {
   players: [], // [left, right] as { region, name, tag }
   set: null,
   currentSet: null,
+  patch: null,
   queue: '1100',
   lk: null,
   mode: 'cluster',
   sides: [], // per player: { player, profile, all }
+  lastSides: [],
+  lastRows: [],
   headExpanded: false,
   topTab: '0',
   masteryTab: '0',
 };
+
+const chartAnimDuration = () => (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
 
 const charts = {};
 
@@ -63,12 +70,15 @@ function setStatus(msg, isError = false) {
 
 function showSections(show) {
   for (const id of SECTIONS) $(id).hidden = !show;
+  const shareBtn = $('cmp-share-btn');
+  if (shareBtn) shareBtn.disabled = !show;
 }
 
 function applyTranslations() {
   document.documentElement.lang = i18n.getLang();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
 }
 
 const riotId = (d) => {
@@ -100,6 +110,10 @@ const userError = (msg) => Object.assign(new Error(msg), { userFacing: true });
 
 async function load() {
   const names = state.players.map((p) => `${p.name}#${p.tag}`).join(' vs ');
+  if (!state.patch) {
+    const pInfo = await fetchPatch();
+    state.patch = pInfo?.patch ?? null;
+  }
   state.currentSet ??= await fetchCurrentSet();
   const wanted = state.set ?? state.currentSet;
   setStatus(t('cmpLoading', { season: wanted ? `${core.setLabel(wanted)} ` : '', names }));
@@ -230,6 +244,8 @@ function statRows(sides) {
 function render() {
   const sides = state.sides.map(sideData);
   const rows = statRows(sides);
+  state.lastSides = sides;
+  state.lastRows = rows;
   const addBtn = $('add-player');
   if (addBtn) addBtn.hidden = state.players.length >= 3;
   renderHead(sides, rows);
@@ -472,7 +488,7 @@ function renderSeasonRankChart(sides) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 200 },
+      animation: { duration: chartAnimDuration() },
       interaction: { mode: 'index', intersect: false },
       scales: {
         x: {
@@ -535,7 +551,7 @@ function renderLpChart(sides) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 200 },
+      animation: { duration: chartAnimDuration() },
       interaction: { mode: 'nearest', intersect: false },
       scales: {
         x: { type: 'linear', title: { display: true, text: t('lpAxisX'), color: '#8e8d86' }, ticks: { precision: 0 }, grid: { display: false } },
@@ -582,7 +598,7 @@ function renderPlaceChart(sides) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 200 },
+      animation: { duration: chartAnimDuration() },
       scales: {
         x: { title: { display: true, text: t('placeAxisX'), color: '#8e8d86' }, grid: { display: false } },
         y: { beginAtZero: true, ticks: { callback: (v) => `${v}%` } },
@@ -792,6 +808,294 @@ function renderMastery(sides) {
   applySegTab('cmp-mastery', state.masteryTab);
 }
 
+// ---------- Compare Share Card (PNG 1200x630) ----------
+
+const SHARE_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const TIER_COLORS = {
+  challenger: '#f5b041',
+  grandmaster: '#e74c3c',
+  master: '#c084fc',
+  diamond: '#38bdf8',
+  emerald: '#10b981',
+  platinum: '#2dd4bf',
+  gold: '#facc15',
+  silver: '#94a3b8',
+  bronze: '#d97706',
+  iron: '#78716c',
+  unranked: '#8e8d86',
+};
+
+function fitText(ctx, text, maxWidth) {
+  const str = String(text ?? '');
+  if (ctx.measureText(str).width <= maxWidth) return str;
+  let s = str;
+  while (s.length > 1 && ctx.measureText(`${s}…`).width > maxWidth) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
+}
+
+function generateCompareShareCanvas(sides, rows) {
+  const canvas = $('cmp-share-canvas');
+  if (!canvas || !sides.length) return;
+  const ctx = canvas.getContext('2d');
+  const w = 1200;
+  const h = 630;
+  canvas.width = w;
+  canvas.height = h;
+
+  // Base dark background (#121211 design system)
+  const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+  bgGrad.addColorStop(0, '#121211');
+  bgGrad.addColorStop(0.5, '#171715');
+  bgGrad.addColorStop(1, '#10100f');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle player-colored ambient radial glows
+  const glowCoords =
+    sides.length >= 3
+      ? [
+          [220, 170, 'rgba(78, 154, 241, 0.12)'],
+          [600, 260, 'rgba(241, 112, 78, 0.10)'],
+          [980, 170, 'rgba(56, 201, 150, 0.11)'],
+        ]
+      : [
+          [280, 180, 'rgba(78, 154, 241, 0.13)'],
+          [920, 220, 'rgba(241, 112, 78, 0.11)'],
+        ];
+  for (const [gx, gy, color] of glowCoords) {
+    const rad = ctx.createRadialGradient(gx, gy, 10, gx, gy, 420);
+    rad.addColorStop(0, color);
+    rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Outer frame
+  ctx.strokeStyle = '#2e2e2b';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
+
+  // Brand header
+  ctx.fillStyle = '#4e9af1';
+  ctx.font = `800 26px ${SHARE_FONT}`;
+  ctx.fillText('k-tft', 52, 66);
+
+  const setTxt = state.set ? core.setLabel(state.set).toUpperCase() : '';
+  const patchTxt = state.patch && state.set === state.currentSet ? ` · PATCH ${state.patch}` : '';
+  const metaHeader = `· COMPARE${setTxt ? ` · ${setTxt}` : ''}${patchTxt} · v${core.APP_VERSION}`;
+  ctx.fillStyle = '#8e8d86';
+  ctx.font = `600 15px ${SHARE_FONT}`;
+  ctx.fillText(metaHeader, 122, 65);
+
+  // Queue + Date on right
+  const queueLabel = state.queue === 'all' ? t('queueAll') : t('queueRanked');
+  ctx.fillStyle = '#c3c2b7';
+  ctx.font = `600 14px ${SHARE_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`${queueLabel.toUpperCase()}  ·  ${new Date().toLocaleDateString()}`, w - 52, 65);
+  ctx.textAlign = 'left';
+
+  // Compute scored wins and per-metric winners
+  const scored = rows.filter((r) => r.winners.length > 0).length;
+  const wins = sides.map((_, i) => rows.filter((r) => r.winners.includes(i)).length);
+  const rowByKey = new Map(rows.map((r) => [r.key, r]));
+
+  const isWinner = (key, idx) => rowByKey.get(key)?.winners?.includes(idx) ?? false;
+
+  // Player columns layout
+  const n = sides.length;
+  const padX = 52;
+  const gap = n >= 3 ? 22 : 32;
+  const colW = (w - padX * 2 - gap * (n - 1)) / n;
+  const colY = 96;
+  const colH = 472;
+
+  sides.forEach((d, i) => {
+    const x = padX + i * (colW + gap);
+    const accent = SIDE[i];
+
+    // Column surface (#1a1a19)
+    ctx.fillStyle = '#1a1a19';
+    ctx.strokeStyle = '#2e2e2b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, colY, colW, colH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Top accent bar in player's color
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, colY, colW, colH, 12);
+    ctx.clip();
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, colY, colW, 5);
+    ctx.restore();
+
+    const innerX = x + 22;
+    const innerW = colW - 44;
+
+    // Color dot + Riot ID Name
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(innerX + 6, colY + 34, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#f0efec';
+    ctx.font = `800 ${n >= 3 ? 22 : 26}px ${SHARE_FONT}`;
+    ctx.fillText(fitText(ctx, d.name, innerW - 22), innerX + 20, colY + 42);
+
+    // #Tag + Region + Score badge
+    const regionLabel = core.regionToLabel(d.player.region);
+    ctx.fillStyle = '#8e8d86';
+    ctx.font = `600 14px ${SHARE_FONT}`;
+    ctx.fillText(fitText(ctx, `#${d.tag}  ·  ${regionLabel}`, innerW - 88), innerX, colY + 67);
+
+    // Lead score pill on right
+    const scoreText = `${wins[i]}/${scored}`;
+    ctx.font = `800 13px ${SHARE_FONT}`;
+    const pillW = Math.max(54, ctx.measureText(scoreText).width + 20);
+    const pillX = x + colW - 22 - pillW;
+    const pillY = colY + 51;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, 24, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'center';
+    ctx.fillText(scoreText, pillX + pillW / 2, pillY + 16.5);
+    ctx.textAlign = 'left';
+
+    // Rank / LP row
+    const rankText = d.ranked.rating_text ?? t('unranked');
+    const tier = core.getRankTier(rankText, d.ranked.rating_numeric);
+    const tierColor = TIER_COLORS[tier] || '#8e8d86';
+    const rankWins = isWinner('compareRank', i);
+    ctx.fillStyle = tierColor;
+    ctx.font = `700 ${n >= 3 ? 17 : 19}px ${SHARE_FONT}`;
+    ctx.fillText(fitText(ctx, `◆ ${rankText}${rankWins ? ' ★' : ''}`, innerW), innerX, colY + 104);
+
+    // Divider
+    ctx.strokeStyle = '#2c2c2a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(innerX, colY + 122);
+    ctx.lineTo(x + colW - 22, colY + 122);
+    ctx.stroke();
+
+    // Key stats rows
+    const favComp = d.groups[0]?.label ?? '—';
+    const statItems = [
+      { label: t('compareAvgPlace'), val: num(d.s.avgPlace), win: isWinner('compareAvgPlace', i) },
+      { label: t('compareTop4Rate'), val: pct(d.s.top4Rate), win: isWinner('compareTop4Rate', i) },
+      { label: t('compareWinRate'), val: pct(d.s.winRate), win: isWinner('compareWinRate', i) },
+      { label: t('compareNetLp'), val: d.lpGames ? `${signed(d.s.lpNet)} LP` : '—', win: isWinner('compareNetLp', i), lp: d.lpGames ? d.s.lpNet : null },
+      { label: t('tileGames'), val: `${d.s.games}`, win: false },
+      { label: t('compareFavoriteComp'), val: favComp, win: false, isText: true },
+    ];
+
+    let rowY = colY + 142;
+    const rowH = 50;
+    for (const item of statItems) {
+      // Subtle highlight box for winning stat
+      ctx.fillStyle = item.win ? 'rgba(25, 158, 112, 0.16)' : '#232321';
+      ctx.beginPath();
+      ctx.roundRect(innerX, rowY, innerW, 42, 8);
+      ctx.fill();
+
+      if (item.win) {
+        ctx.strokeStyle = 'rgba(37, 201, 145, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Label
+      ctx.fillStyle = item.win ? '#a7f0d3' : '#8e8d86';
+      ctx.font = `600 13px ${SHARE_FONT}`;
+      ctx.fillText(fitText(ctx, item.label, innerW * 0.52), innerX + 12, rowY + 25.5);
+
+      // Value
+      let valColor = '#f0efec';
+      if (item.win) {
+        valColor = '#25c991';
+      } else if (item.lp != null) {
+        valColor = item.lp > 0 ? '#4cc94c' : item.lp < 0 ? '#ef7070' : '#c3c2b7';
+      }
+      ctx.fillStyle = valColor;
+      ctx.font = `${item.isText ? '700 14px' : '800 17px'} ${SHARE_FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(fitText(ctx, item.val, innerW * 0.48), innerX + innerW - 12, rowY + 26.5);
+      ctx.textAlign = 'left';
+
+      rowY += rowH;
+    }
+  });
+
+  // Footer
+  ctx.fillStyle = '#5c5b57';
+  ctx.font = `500 13px ${SHARE_FONT}`;
+  ctx.fillText('https://khuongnmdev.github.io/k-tft/', 52, 598);
+  ctx.textAlign = 'right';
+  ctx.fillText(`k-tft v${core.APP_VERSION}`, w - 52, 598);
+  ctx.textAlign = 'left';
+}
+
+function setupCompareShareModal() {
+  const modal = $('cmp-share-modal');
+  const openBtn = $('cmp-share-btn');
+  const copyBtn = $('cmp-share-copy-btn');
+
+  openBtn?.addEventListener('click', () => {
+    if (!modal || !state.lastSides.length) return;
+    modal.showModal();
+    generateCompareShareCanvas(state.lastSides, state.lastRows);
+  });
+
+  $('cmp-share-close')?.addEventListener('click', () => modal?.close());
+  $('cmp-share-dismiss-btn')?.addEventListener('click', () => modal?.close());
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.close();
+  });
+
+  $('cmp-share-download-btn')?.addEventListener('click', () => {
+    const canvas = $('cmp-share-canvas');
+    if (!canvas) return;
+    const slug = state.players.map((p) => p.name.replace(/\s+/g, '')).join('-vs-');
+    const setPart = state.set ? `-${core.setLabel(state.set).replace(/\s+/g, '')}` : '';
+    const link = document.createElement('a');
+    link.download = `k-tft-compare-${slug || 'players'}${setPart}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  copyBtn?.addEventListener('click', async () => {
+    const canvas = $('cmp-share-canvas');
+    if (!canvas) return;
+    const labelEl = copyBtn.querySelector('[data-i18n="shareCopy"]') || copyBtn;
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+      labelEl.textContent = t('shareCopyUnsupported');
+      setTimeout(() => {
+        labelEl.textContent = t('shareCopy');
+      }, 2400);
+      return;
+    }
+    try {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('toBlob failed');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      labelEl.textContent = t('shareCopied');
+    } catch {
+      labelEl.textContent = t('shareCopyUnsupported');
+    }
+    setTimeout(() => {
+      labelEl.textContent = t('shareCopy');
+    }, 2200);
+  });
+}
+
 // ---------- wiring ----------
 
 function readStorageList(key) {
@@ -804,7 +1108,7 @@ function readStorageList(key) {
   }
 }
 
-function setupLangDropdown() {
+function setupLangDropdown(onLangChange) {
   const btn = $('lang-btn');
   const menu = $('lang-menu');
   const flagEl = $('current-lang-flag');
@@ -838,6 +1142,7 @@ function setupLangDropdown() {
       i18n.setLang(lang);
       updateUi(lang);
       applyTranslations();
+      onLangChange?.();
       if (state.sides.length) render();
     }
   });
@@ -859,7 +1164,9 @@ function init() {
   applyTranslations();
   hydrateIcons();
   setupMobileAutoHideHeader();
-  setupLangDropdown();
+  const densityUi = setupDensityToggle();
+  setupLangDropdown(() => densityUi.updateUi());
+  setupCompareShareModal();
   readUrl();
   $('queue').value = state.queue;
 

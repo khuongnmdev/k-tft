@@ -314,7 +314,16 @@ export const TRANSLATIONS = {
     shareDownload: 'Tải ảnh PNG',
     shareCopy: 'Sao chép ảnh',
     shareCopied: 'Đã sao chép ảnh vào clipboard!',
+    shareCopyUnsupported: 'Trình duyệt không hỗ trợ sao chép ảnh — hãy tải PNG.',
     shareClose: 'Đóng',
+    cmpShareBtn: 'Chia sẻ ảnh',
+    cmpShareModalTitle: 'Thẻ so sánh kỳ thủ',
+    cmpShareModalDesc: 'Ảnh thẻ so sánh 1200×630 được tạo tự động để chia sẻ lên Discord, Facebook hoặc gửi bạn bè.',
+
+    // Density Toggle
+    densityCompact: 'Gọn',
+    densityComfortable: 'Thoáng',
+    densityToggleTitle: 'Chuyển chế độ hiển thị Gọn / Thoáng',
 
     // Statuses
     loadingPlayer: 'Đang tải {season}của {name}#{tag}…',
@@ -653,7 +662,16 @@ export const TRANSLATIONS = {
     shareDownload: 'Download PNG',
     shareCopy: 'Copy Image',
     shareCopied: 'Image copied to clipboard!',
+    shareCopyUnsupported: 'Image copy unsupported — please download PNG.',
     shareClose: 'Close',
+    cmpShareBtn: 'Share Card',
+    cmpShareModalTitle: 'Player Comparison Card',
+    cmpShareModalDesc: 'Auto-generated 1200×630 comparison card ready to share on Discord, Facebook, or with friends.',
+
+    // Density Toggle
+    densityCompact: 'Compact',
+    densityComfortable: 'Comfortable',
+    densityToggleTitle: 'Toggle Compact / Comfortable density',
 
     // Statuses
     loadingPlayer: 'Loading {season}for {name}#{tag}…',

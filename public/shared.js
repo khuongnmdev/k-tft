@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.10';
-import * as i18n from './i18n.js?v=1.3.10';
-import { icon } from './icons.js?v=1.3.10';
+import * as core from './core.js?v=1.3.11';
+import * as i18n from './i18n.js?v=1.3.11';
+import { icon } from './icons.js?v=1.3.11';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -311,6 +311,51 @@ export async function fetchCurrentSet() {
 
 export const FAVORITES_KEY = 'k-tft:favorites';
 export const RECENT_SEARCHES_KEY = 'k-tft:recent-players';
+export const DENSITY_KEY = 'k-tft:density';
+
+export function setupDensityToggle(btnId = 'density-toggle') {
+  let density = 'comfortable';
+  try {
+    if (localStorage.getItem(DENSITY_KEY) === 'compact') density = 'compact';
+  } catch {
+    /* storage unavailable */
+  }
+
+  const apply = (next) => {
+    density = next === 'compact' ? 'compact' : 'comfortable';
+    if (density === 'compact') {
+      document.documentElement.setAttribute('data-density', 'compact');
+    } else {
+      document.documentElement.removeAttribute('data-density');
+    }
+    try {
+      localStorage.setItem(DENSITY_KEY, density);
+    } catch {
+      /* storage unavailable */
+    }
+    updateUi();
+  };
+
+  const updateUi = () => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    const isCompact = density === 'compact';
+    btn.setAttribute('aria-pressed', String(isCompact));
+    btn.classList.toggle('is-compact', isCompact);
+    btn.title = i18n.t('densityToggleTitle');
+    const lbl = btn.querySelector('.density-label');
+    if (lbl) lbl.textContent = i18n.t(isCompact ? 'densityCompact' : 'densityComfortable');
+  };
+
+  apply(density);
+
+  const btn = document.getElementById(btnId);
+  btn?.addEventListener('click', () => {
+    apply(density === 'compact' ? 'comfortable' : 'compact');
+  });
+
+  return { updateUi, getDensity: () => density };
+}
 
 const pKey = (p) => `${p.region}|${p.name}#${p.tag}`.toLowerCase();
 

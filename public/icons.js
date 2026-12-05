@@ -178,6 +178,11 @@ const RAW_ICONS = {
     <path d="M19 12H5"/>
     <path d="m11 6-6 6 6 6"/>
   `,
+  density: `
+    <rect x="4" y="4.5" width="16" height="3.2" rx="1" fill="currentColor" fill-opacity="0.16"/>
+    <rect x="4" y="10.4" width="16" height="3.2" rx="1" fill="currentColor" fill-opacity="0.16"/>
+    <rect x="4" y="16.3" width="16" height="3.2" rx="1" fill="currentColor" fill-opacity="0.16"/>
+  `,
 
   // ---------- Stats, Metrics & Streaks ----------
   trophy: `

@@ -2003,7 +2003,8 @@ tbody tr.dim { opacity: 0.45; }
   background: #0e0e0d;
   margin: 16px 0;
 }
-#share-canvas {
+#share-canvas,
+#cmp-share-canvas {
   width: 100%;
   height: auto;
   display: block;
@@ -2784,6 +2785,112 @@ tbody tr.dim { opacity: 0.45; }
   .lobby-board-col .unit { width: 26px; height: 26px; }
 }
 
+/* Phase 4: Density Toggle button & Compact Density Mode */
+.density-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.density-btn:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+.density-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.density-btn.is-compact {
+  border-color: var(--accent);
+  background: rgba(57, 135, 229, 0.14);
+  color: var(--text-primary);
+}
+@media (max-width: 640px) {
+  .density-btn {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .density-btn .density-label {
+    display: none;
+  }
+}
+
+html[data-density="compact"] .topbar {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+html[data-density="compact"] main {
+  padding-top: 12px;
+  padding-bottom: 24px;
+  gap: 12px;
+}
+html[data-density="compact"] .card {
+  padding: 12px 14px;
+}
+html[data-density="compact"] .card-head {
+  margin-bottom: 8px;
+}
+html[data-density="compact"] .tiles {
+  gap: 6px;
+}
+html[data-density="compact"] .tile {
+  padding: 7px 9px;
+}
+html[data-density="compact"] table th,
+html[data-density="compact"] table td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+html[data-density="compact"] .match-summary {
+  padding: 8px 10px;
+}
+html[data-density="compact"] .lobby-player {
+  padding: 6px 8px;
+}
+html[data-density="compact"] .meta-comp {
+  padding: 8px 10px;
+}
+html[data-density="compact"] .mastery-item {
+  padding: 7px 9px;
+}
+html[data-density="compact"] .comp-card,
+html[data-density="compact"] .cmp-common-card {
+  padding: 8px 9px;
+  gap: 6px;
+}
+html[data-density="compact"] .cmp-head {
+  column-gap: 12px;
+  row-gap: 8px;
+}
+html[data-density="compact"] .cmp-stats {
+  gap: 4px;
+}
+html[data-density="compact"] .cmp-val {
+  padding: 6px 10px;
+}
+html[data-density="compact"] .cmp-comp {
+  padding: 7px 10px;
+  gap: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .topbar, .cmp-sticky-strip { transition: none !important; }
 }

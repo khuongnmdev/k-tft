@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.10';
-import * as i18n from './i18n.js?v=1.3.10';
+import * as core from './core.js?v=1.3.11';
+import * as i18n from './i18n.js?v=1.3.11';
 import {
   esc,
   pct,
@@ -19,11 +19,12 @@ import {
   icon,
   hydrateIcons,
   setupMobileAutoHideHeader,
+  setupDensityToggle,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.10';
+} from './shared.js?v=1.3.11';
 
 const t = i18n.t;
 
@@ -1068,10 +1069,11 @@ function renderTable(groups) {
 // ---------- charts ----------
 
 function baseOptions(extra = {}) {
+  const animDuration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 200 },
+    animation: { duration: animDuration },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -2606,7 +2608,8 @@ function init() {
   setupCompareModal();
   setupShareModal();
 
-  // Language dropdown
+  // Language dropdown & density toggle
+  const densityUi = setupDensityToggle();
   const langUi = setupLanguageDropdown();
   $('lang-select').value = i18n.getLang();
   $('lang-select').addEventListener('change', async (e) => {
@@ -2614,8 +2617,9 @@ function init() {
     i18n.setLang(newLang);
     langUi?.updateUi(newLang);
     applyTranslations();
-  hydrateIcons();
-  setupMobileAutoHideHeader();
+    densityUi.updateUi();
+    hydrateIcons();
+    setupMobileAutoHideHeader();
 
     if (state.set && state.player) {
       try {
@@ -2635,6 +2639,7 @@ function init() {
   });
 
   applyTranslations();
+  densityUi.updateUi();
   hydrateIcons();
   setupMobileAutoHideHeader();
 
