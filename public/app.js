@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.4.1';
-import * as i18n from './i18n.js?v=1.4.1';
+import * as core from './core.js?v=1.4.2';
+import * as i18n from './i18n.js?v=1.4.2';
 import {
   esc,
   pct,
@@ -23,6 +23,7 @@ import {
   hydrateIcons,
   setupMobileAutoHideHeader,
   setupDensityToggle,
+  setupInputClear,
   subscribeProfileSync,
   broadcastProfileUpdate,
   onPwaProfileUpdate,
@@ -30,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.1';
+} from './shared.js?v=1.4.2';
 
 const t = i18n.t;
 
@@ -167,6 +168,9 @@ function applyTranslations() {
   }
   for (const el of document.querySelectorAll('[data-i18n-title]')) {
     el.title = t(el.dataset.i18nTitle);
+  }
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
   }
 
   // Update min-games select
@@ -575,6 +579,7 @@ function renderFavoritesBar() {
 function remember(p) {
   const id = `${p.name}#${p.tag}`;
   $('player').value = id;
+  $('player').dispatchEvent(new Event('change'));
   $('region').value = p.region;
   updateMetaTags();
   try {
@@ -1933,6 +1938,7 @@ function setupAutocomplete({ inputEl, dropdownEl, getRegion, onSelect, pinFavori
   function selectItem(item) {
     const player = { region: core.regionToSlug(item.region), name: item.name, tag: item.tag };
     inputEl.value = `${item.name}#${item.tag}`;
+    inputEl.dispatchEvent(new Event('change'));
     closeDropdown();
     saveRecentSearch({ ...player, icon: item.icon, rating: item.rating, games: item.games });
     onSelect(player);
@@ -2223,11 +2229,13 @@ function setupAutocomplete({ inputEl, dropdownEl, getRegion, onSelect, pinFavori
 const LANG_CONFIG = {
   vi: {
     label: 'Tiếng Việt',
-    svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>`,
+    short: 'VI',
+    svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="16" height="12"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>`,
   },
   en: {
     label: 'English',
-    svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 245 184L565 0h75v48l-245 184 245 184v64h-75L320 296 75 480H0v-48l245-184L0 64V0h75z"/><path fill="#C8102E" d="m424 288 216 162v30h-40L384 318zm176-288L384 162l40 30 216-162zM0 480l216-162-40-30L0 450zm0-440 216 162 40-30L40 10H0z"/><path fill="#FFF" d="M256 0h128v480H256zM0 176h640v128H0z"/><path fill="#C8102E" d="M280 0h80v480h-80zM0 200h640v80H0z"/></svg>`,
+    short: 'EN',
+    svg: `<svg class="flag-icon" viewBox="0 0 640 480" width="16" height="12"><path fill="#012169" d="M0 0h640v480H0z"/><path fill="#FFF" d="m75 0 245 184L565 0h75v48l-245 184 245 184v64h-75L320 296 75 480H0v-48l245-184L0 64V0h75z"/><path fill="#C8102E" d="m424 288 216 162v30h-40L384 318zm176-288L384 162l40 30 216-162zM0 480l216-162-40-30L0 450zm0-440 216 162 40-30L40 10H0z"/><path fill="#FFF" d="M256 0h128v480H256zM0 176h640v128H0z"/><path fill="#C8102E" d="M280 0h80v480h-80zM0 200h640v80H0z"/></svg>`,
   },
 };
 
@@ -2243,7 +2251,7 @@ function setupLanguageDropdown() {
   function updateUi(lang) {
     const cfg = LANG_CONFIG[lang] || LANG_CONFIG.vi;
     if (flagEl) flagEl.innerHTML = cfg.svg;
-    if (labelEl) labelEl.textContent = cfg.label;
+    if (labelEl) labelEl.textContent = cfg.short;
     menu.querySelectorAll('.lang-opt').forEach((opt) => {
       const isSelected = opt.dataset.lang === lang;
       opt.classList.toggle('selected', isSelected);
@@ -2676,6 +2684,7 @@ function setupFavoritesBar() {
       const tag = chip.dataset.tag;
       $('region').value = region;
       $('player').value = `${name}#${tag}`;
+      $('player').dispatchEvent(new Event('change'));
       load({ region, name, tag });
     }
   });
@@ -2750,6 +2759,10 @@ function init() {
     .map(([k]) => `<option value="${k}">${esc(t(`group${k[0].toUpperCase()}${k.slice(1)}`))}</option>`)
     .join('');
   $('group-mode').value = state.groupMode;
+
+  const playerClear = setupInputClear($('player'), $('player-clear'));
+  setupInputClear($('compare-input'), $('compare-input-clear'));
+  setupInputClear($('compare-input-2'), $('compare-input-2-clear'));
 
   setupAutocomplete({
     inputEl: $('player'),
@@ -2844,6 +2857,7 @@ function init() {
       const tag = playerLink.dataset.tag;
       if (name && tag) {
         $('player').value = `${name}#${tag}`;
+        playerClear.sync();
         load({ region: state.player?.region || 'vn', name, tag });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -2907,6 +2921,7 @@ function init() {
   start ??= DEFAULT_PLAYER;
   $('region').value = start.region;
   $('player').value = start.id;
+  playerClear.sync();
   const p = readInput();
   if (p) load(p, { set: startSet });
 }

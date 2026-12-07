@@ -11,13 +11,13 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 
-  <link rel="stylesheet" href="style.css?v=1.4.1">
+  <link rel="stylesheet" href="style.css?v=1.4.2">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar cmp-topbar">
     <div class="cmp-topbar-head">
-      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.1</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.2</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
       <div class="topbar-right">
         <button type="button" id="density-toggle" class="density-btn" aria-pressed="false" title="Chuyển chế độ hiển thị Gọn / Thoáng" data-i18n-title="densityToggleTitle">
           <span class="btn-icon" data-icon="density"></span>
@@ -26,9 +26,9 @@
         <div class="lang-dropdown" id="lang-dropdown">
         <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Ngôn ngữ / Language">
           <span class="lang-flag" id="current-lang-flag">
-            <svg class="flag-icon" viewBox="0 0 640 480" width="18" height="13.5"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
+            <svg class="flag-icon" viewBox="0 0 640 480" width="16" height="12"><rect width="640" height="480" fill="#da251d"/><polygon points="320,80 367,225 519,225 396,314 443,459 320,370 197,459 244,314 121,225 273,225" fill="#ff0"/></svg>
           </span>
-          <span class="lang-label" id="current-lang-label">Tiếng Việt</span>
+          <span class="lang-label" id="current-lang-label">VI</span>
           <span class="lang-arrow">▾</span>
         </button>
         <div class="lang-menu" id="lang-menu" role="listbox" hidden>
@@ -146,8 +146,9 @@
       <form id="add-player-form" class="compare-form compare-form-multi" autocomplete="off">
         <div class="compare-add-row">
           <select id="add-player-region" aria-label="Server"></select>
-          <div class="search-input-wrap">
+          <div class="search-input-wrap has-clear">
             <input type="text" id="add-player-input" placeholder="Nhập Riot ID (Tên#Tag) hoặc link MetaTFT..." data-i18n-ph="playerPlaceholder" required autocomplete="off" spellcheck="false">
+            <button type="button" id="add-player-clear" class="input-clear-btn" hidden aria-label="Xóa tên người chơi" title="Xóa tên người chơi" data-i18n-aria="clearInput" data-i18n-title="clearInput"><span data-icon="close"></span></button>
             <div id="add-player-dropdown" class="autocomplete-dropdown" hidden></div>
           </div>
         </div>
@@ -178,7 +179,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="compare.js?v=1.4.1"></script>
+  <script type="module" src="compare.js?v=1.4.2"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.4.1';
-import * as i18n from './i18n.js?v=1.4.1';
-import { icon } from './icons.js?v=1.4.1';
+import * as core from './core.js?v=1.4.2';
+import * as i18n from './i18n.js?v=1.4.2';
+import { icon } from './icons.js?v=1.4.2';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -622,6 +622,26 @@ export function setupDensityToggle(btnId = 'density-toggle') {
   });
 
   return { updateUi, getDensity: () => density };
+}
+
+export function setupInputClear(inputEl, clearBtn) {
+  if (!inputEl || !clearBtn) return { sync: () => {} };
+  const sync = () => {
+    clearBtn.hidden = !inputEl.value.length;
+  };
+  inputEl.addEventListener('input', sync);
+  inputEl.addEventListener('change', sync);
+  clearBtn.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+  });
+  clearBtn.addEventListener('click', () => {
+    inputEl.value = '';
+    sync();
+    inputEl.focus();
+    inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  sync();
+  return { sync };
 }
 
 const pKey = (p) => `${p.region}|${p.name}#${p.tag}`.toLowerCase();

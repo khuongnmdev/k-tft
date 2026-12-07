@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.4.1';
-import * as i18n from './i18n.js?v=1.4.1';
+import * as core from './core.js?v=1.4.2';
+import * as i18n from './i18n.js?v=1.4.2';
 import {
   esc,
   pct,
@@ -24,6 +24,7 @@ import {
   hydrateIcons,
   setupMobileAutoHideHeader,
   setupDensityToggle,
+  setupInputClear,
   subscribeProfileSync,
   broadcastProfileUpdate,
   onPwaProfileUpdate,
@@ -31,7 +32,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.1';
+} from './shared.js?v=1.4.2';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -84,6 +85,7 @@ function applyTranslations() {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
 }
 
 const riotId = (d) => {
@@ -1209,7 +1211,7 @@ function setupLangDropdown(onLangChange) {
       menu.querySelectorAll('.lang-opt').forEach((o) => o.classList.toggle('selected', o === opt));
       const svg = opt.querySelector('svg');
       if (svg && flagEl) flagEl.innerHTML = svg.outerHTML;
-      if (labelEl) labelEl.textContent = lang === 'en' ? 'English' : 'Tiếng Việt';
+      if (labelEl) labelEl.textContent = lang === 'en' ? 'EN' : 'VI';
     }
   };
   updateUi(i18n.getLang());
@@ -1284,6 +1286,7 @@ function init() {
   const addFavs = $('add-player-favs');
   const addStatus = $('add-player-status');
   const addSubmit = $('add-player-submit');
+  const addClear = setupInputClear(addInput, $('add-player-clear'));
   let addDebounce = null;
   let addBusy = false;
 
@@ -1424,6 +1427,7 @@ function init() {
   $('add-player')?.addEventListener('click', () => {
     if (state.players.length >= 3 || !addModal) return;
     addInput.value = '';
+    addClear.sync();
     addStatus.hidden = true;
     if (addDropdown) addDropdown.hidden = true;
     if (addRegion) addRegion.value = state.players[0]?.region || 'vn';
@@ -1446,6 +1450,7 @@ function init() {
     addDropdown.hidden = true;
     if (addRegion) addRegion.value = item.dataset.region;
     addInput.value = `${item.dataset.name}#${item.dataset.tag}`;
+    addClear.sync();
     tryAddPlayer({ region: item.dataset.region, name: item.dataset.name, tag: item.dataset.tag });
   });
   addInput?.addEventListener('focus', () => {

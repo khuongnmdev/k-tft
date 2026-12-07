@@ -85,10 +85,10 @@ button, input, select { font: inherit; color: inherit; }
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 10px 20px;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding: 11px 24px;
   background: rgba(18, 18, 17, 0.92);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
@@ -97,7 +97,8 @@ button, input, select { font: inherit; color: inherit; }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex: none;
   color: var(--text-primary);
   text-decoration: none;
   font-weight: 800;
@@ -122,7 +123,7 @@ button, input, select { font: inherit; color: inherit; }
   line-height: 1.4;
 }
 
-.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; flex: none; }
 
 .lang-dropdown {
   position: relative;
@@ -131,13 +132,14 @@ button, input, select { font: inherit; color: inherit; }
 .lang-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 7px 12px;
-  font-size: 13px;
-  font-weight: 500;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
   color: var(--text-primary);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -163,10 +165,14 @@ button, input, select { font: inherit; color: inherit; }
   box-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
   flex-shrink: 0;
 }
+.lang-btn .flag-icon {
+  width: 16px;
+  height: 12px;
+}
 .lang-arrow {
   font-size: 10px;
   color: var(--text-muted);
-  margin-left: 2px;
+  margin-left: 0;
   transition: transform 0.2s;
 }
 .lang-dropdown.open .lang-arrow {
@@ -177,7 +183,7 @@ button, input, select { font: inherit; color: inherit; }
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 100%;
+  min-width: 140px;
   width: max-content;
   background: var(--surface-1);
   border: 1px solid var(--border);
@@ -231,9 +237,51 @@ button, input, select { font: inherit; color: inherit; }
   border: 0;
 }
 
-.search { display: flex; gap: 8px; flex: 1; max-width: 640px; }
-.search-input-wrap { position: relative; flex: 1; display: flex; }
-.search-input-wrap input { width: 100%; }
+.search { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; max-width: 640px; }
+.search select { flex: none; }
+.search button[type="submit"],
+.search #refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex: none;
+}
+.search-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.search-input-wrap input { width: 100%; min-width: 0; }
+.search-input-wrap.has-clear input { padding-right: 32px; }
+.input-clear-btn {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+.input-clear-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+}
+.input-clear-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.input-clear-btn .k-icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
 .search input, .search select, .controls select {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -2294,6 +2342,31 @@ tbody tr.dim { opacity: 0.45; }
   .player-actions { margin-left: 0; width: 100%; justify-content: flex-start; }
 }
 
+@media (max-width: 768px) {
+  /* Collapse index header cleanly to 2 balanced rows: [Brand + Utilities] then [Full-width Search] */
+  .topbar:not(.cmp-topbar) {
+    padding: 10px 14px;
+    gap: 8px 10px;
+  }
+  .topbar:not(.cmp-topbar) .brand {
+    order: 1;
+    font-size: 15px;
+    gap: 7px;
+  }
+  .topbar:not(.cmp-topbar) .topbar-right {
+    order: 2;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .topbar:not(.cmp-topbar) .search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+    width: 100%;
+    gap: 6px;
+  }
+}
+
 @media (max-width: 640px) {
   main { padding: 10px 12px 32px; gap: 12px; }
   .card { padding: 14px 12px; }
@@ -2314,7 +2387,11 @@ tbody tr.dim { opacity: 0.45; }
     padding: 10px 12px;
     gap: 8px;
   }
-  .cmp-topbar .brand { font-size: 15px; }
+  .cmp-topbar-head { width: 100%; gap: 8px; }
+  .cmp-topbar .brand { font-size: 15px; gap: 7px; }
+  .cmp-topbar .brand-logo { width: 22px; height: 22px; }
+  .cmp-topbar .app-version-badge { font-size: 10.5px; padding: 1px 7px; }
+  .cmp-topbar .brand .brand-sub { font-size: 12px; }
   .cmp-toolbar { width: 100%; gap: 8px; }
   .cmp-toolbar-selects {
     width: 100%;
@@ -2623,13 +2700,38 @@ tbody tr.dim { opacity: 0.45; }
 
   /* Phase 2: Index mobile topbar, 1-row horizontal Favorites Bar, collapsible controls */
   .topbar:not(.cmp-topbar) {
-    padding: 10px 12px;
+    padding: 9px 12px;
     gap: 8px;
   }
   .topbar:not(.cmp-topbar) .brand { font-size: 15px; }
+  .topbar:not(.cmp-topbar) .brand-logo { width: 22px; height: 22px; }
+  .topbar:not(.cmp-topbar) .app-version-badge { font-size: 10.5px; padding: 1px 7px; }
   .topbar:not(.cmp-topbar) .search {
     width: 100%;
     gap: 6px;
+  }
+  .topbar:not(.cmp-topbar) .search select {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+  .topbar:not(.cmp-topbar) .search input {
+    padding: 8px 30px 8px 10px;
+    font-size: 13.5px;
+  }
+  .topbar:not(.cmp-topbar) .search button[type="submit"] {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .topbar:not(.cmp-topbar) #refresh {
+    padding: 8px 10px;
+  }
+  .topbar:not(.cmp-topbar) #refresh .refresh-label {
+    display: none;
+  }
+  .lang-btn {
+    padding: 5px 7px;
+    gap: 4px;
+    font-size: 11.5px;
   }
   .favorites-bar:not([hidden]) {
     flex-wrap: nowrap;
@@ -2838,10 +2940,15 @@ tbody tr.dim { opacity: 0.45; }
 }
 @media (max-width: 640px) {
   .density-btn {
-    padding: 6px 8px;
+    padding: 5px 7px;
     font-size: 12px;
   }
   .density-btn .density-label {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .cmp-topbar .brand .brand-sub {
     display: none;
   }
 }
