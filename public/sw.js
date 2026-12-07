@@ -57,3 +57,17 @@ self.addEventListener('fetch', (event) => {
     caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then((hit) => hit ?? fetch(req)),
   );
 });
+
+// Relay live profile update broadcasts across all open PWA tabs/windows.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'PROFILE_UPDATED') return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: false }).then((clients) => {
+      for (const client of clients) {
+        if (event.source && client.id === event.source.id) continue;
+        client.postMessage(data);
+      }
+    }),
+  );
+});

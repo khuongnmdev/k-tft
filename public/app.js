@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.3.12';
-import * as i18n from './i18n.js?v=1.3.12';
+import * as core from './core.js?v=1.4.0';
+import * as i18n from './i18n.js?v=1.4.0';
 import {
   esc,
   pct,
@@ -23,11 +23,14 @@ import {
   hydrateIcons,
   setupMobileAutoHideHeader,
   setupDensityToggle,
+  subscribeProfileSync,
+  broadcastProfileUpdate,
+  onPwaProfileUpdate,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.12';
+} from './shared.js?v=1.4.0';
 
 const t = i18n.t;
 
@@ -250,6 +253,7 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
     refreshStaleFavorites(player);
     setStatus(state.all.length ? null : t('noMatchesInSeason', { season: core.setLabel(wanted) }));
     render();
+    startProfileLiveSync(player, wanted, getResponseMeta(profile));
   } catch (err) {
     console.error(err);
     if (err.status === 404 && !retried) {
@@ -268,6 +272,79 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
   }
   if (retryAfterRefresh) await refreshPlayer(player, true);
 }
+
+let stopLiveSync = null;
+let syncToastTimer = null;
+
+function showSyncToast(msg, mode = 'syncing') {
+  let el = document.getElementById('sync-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-toast';
+    el.className = 'sync-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  clearTimeout(syncToastTimer);
+  if (!msg) {
+    el.classList.remove('show');
+    return;
+  }
+  el.className = `sync-toast show is-${mode}`;
+  el.innerHTML = `<span class="sync-dot"></span><span>${esc(msg)}</span>`;
+  if (mode === 'updated') {
+    syncToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+}
+
+async function applyLiveProfileUpdate(player, wantedSet, { broadcast = false, revision = null } = {}) {
+  if (!state.player || playerKey(state.player) !== playerKey(player)) return;
+  if (wantedSet && state.set && wantedSet !== state.set) return;
+  try {
+    const profile = await api(`/api/profile?${profileQuery(player)}${state.set ? `&set=${state.set}` : ''}`);
+    if (!state.player || playerKey(state.player) !== playerKey(player)) return;
+    state.profile = profile;
+    state.profileSource = getResponseMeta(profile)?.source ?? state.profileSource;
+    state.all = core.processProfile(profile, state.lk, state.set);
+    for (const [s, byQueue] of Object.entries(profile.rating_history ?? {})) {
+      state.seasons.set(s, byQueue?.[core.RANKED_QUEUE]?.rating_text ?? '');
+    }
+    state.seasons.set(state.set, profile.ranked?.rating_text ?? '');
+    renderSeasonOptions();
+    syncCachedPlayer(player, profile, { loadedSet: state.set, currentSet: state.currentSet });
+    renderFavoritesBar();
+    render();
+    showSyncToast(t('liveUpdated'), 'updated');
+    if (broadcast) broadcastProfileUpdate(player, state.set, revision);
+  } catch {
+    showSyncToast(null);
+  }
+}
+
+function startProfileLiveSync(player, wantedSet, meta) {
+  stopLiveSync?.();
+  stopLiveSync = null;
+  if (meta?.source !== 'remote') {
+    showSyncToast(null);
+    return;
+  }
+  if (meta.syncStatus === 'syncing') {
+    showSyncToast(t('liveSyncing'), 'syncing');
+  } else {
+    showSyncToast(null);
+    return;
+  }
+  stopLiveSync = subscribeProfileSync(player, {
+    onSyncing: () => showSyncToast(t('liveSyncing'), 'syncing'),
+    onUpdated: (ev) => applyLiveProfileUpdate(player, wantedSet, { broadcast: true, revision: ev?.revision }),
+    onDone: () => showSyncToast(null),
+  });
+}
+
+onPwaProfileUpdate(({ player, set, revision }) => {
+  applyLiveProfileUpdate(player, set, { broadcast: false, revision });
+});
 
 function renderSeasonOptions() {
   const sel = $('season');

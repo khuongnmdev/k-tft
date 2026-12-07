@@ -306,6 +306,8 @@ export const TRANSLATIONS = {
     cmpAddingPlayer: 'Đang kiểm tra dữ liệu kỳ thủ…',
     filtersToggle: 'Bộ lọc ▾',
     filtersToggleHide: 'Ẩn bộ lọc ▴',
+    liveSyncing: 'Đang đồng bộ dữ liệu mới từ Riot…',
+    liveUpdated: 'Đã tự động cập nhật dữ liệu mới nhất!',
 
     // Share Card
     shareBtn: 'Chia sẻ thẻ',
@@ -658,6 +660,8 @@ export const TRANSLATIONS = {
     cmpAddingPlayer: 'Checking player data…',
     filtersToggle: 'Filters ▾',
     filtersToggleHide: 'Hide filters ▴',
+    liveSyncing: 'Syncing latest data from Riot…',
+    liveUpdated: 'Updated with latest Riot data!',
 
     // Share Card
     shareBtn: 'Share Card',

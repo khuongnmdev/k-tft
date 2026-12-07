@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.3.12';
-import * as i18n from './i18n.js?v=1.3.12';
+import * as core from './core.js?v=1.4.0';
+import * as i18n from './i18n.js?v=1.4.0';
 import {
   esc,
   pct,
@@ -24,11 +24,14 @@ import {
   hydrateIcons,
   setupMobileAutoHideHeader,
   setupDensityToggle,
+  subscribeProfileSync,
+  broadcastProfileUpdate,
+  onPwaProfileUpdate,
   PLAYSTYLE_ICONS,
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.3.12';
+} from './shared.js?v=1.4.0';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -142,6 +145,7 @@ async function load() {
     // MetaTFT keeps comp clusters only for recent sets; older ones fall back to trait + carry.
     state.mode = clusters.length ? 'cluster' : 'traitCarry';
     state.set = set;
+    state.clusters = clusters;
     state.sides = profiles.map((profile, i) => {
       syncCachedPlayer(state.players[i], profile, { loadedSet: set, currentSet: state.currentSet });
       const all = core.processProfile(profile, state.lk, set);
@@ -152,6 +156,7 @@ async function load() {
     renderSeasonOptions();
     setStatus(null);
     render();
+    startCompareLiveSync(profiles);
   } catch (err) {
     console.error(err);
     showSections(false);
@@ -159,6 +164,82 @@ async function load() {
   }
   $('season').disabled = false;
 }
+
+let stopCompareSyncs = [];
+let cmpToastTimer = null;
+
+function showCmpSyncToast(msg, mode = 'syncing') {
+  let el = document.getElementById('sync-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-toast';
+    el.className = 'sync-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  clearTimeout(cmpToastTimer);
+  if (!msg) {
+    el.classList.remove('show');
+    return;
+  }
+  el.className = `sync-toast show is-${mode}`;
+  el.innerHTML = `<span class="sync-dot"></span><span>${esc(msg)}</span>`;
+  if (mode === 'updated') {
+    cmpToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+}
+
+async function applyCompareSideUpdate(player, { broadcast = false, revision = null } = {}) {
+  const idx = state.players.findIndex((p) => playerKey(p) === playerKey(player));
+  if (idx < 0 || !state.sides[idx] || !state.lk) return;
+  try {
+    const profile = await api(`/api/profile?${profileQuery(player)}${state.set ? `&set=${state.set}` : ''}`);
+    const curIdx = state.players.findIndex((p) => playerKey(p) === playerKey(player));
+    if (curIdx < 0) return;
+    syncCachedPlayer(player, profile, { loadedSet: state.set, currentSet: state.currentSet });
+    const all = core.processProfile(profile, state.lk, state.set);
+    core.classify(all, state.mode, state.clusters ?? [], t);
+    state.sides[curIdx] = { player: state.players[curIdx], profile, all, profileSource: getResponseMeta(profile)?.source ?? null };
+    renderSeasonOptions();
+    render();
+    showCmpSyncToast(t('liveUpdated'), 'updated');
+    if (broadcast) broadcastProfileUpdate(player, state.set, revision);
+  } catch {
+    showCmpSyncToast(null);
+  }
+}
+
+function startCompareLiveSync(profiles) {
+  for (const stop of stopCompareSyncs) stop();
+  stopCompareSyncs = [];
+  let activeCount = 0;
+  profiles.forEach((profile, i) => {
+    const meta = getResponseMeta(profile);
+    if (meta?.source !== 'remote' || meta.syncStatus !== 'syncing') return;
+    const p = state.players[i];
+    if (!p) return;
+    activeCount++;
+    showCmpSyncToast(t('liveSyncing'), 'syncing');
+    const doneOne = () => {
+      activeCount = Math.max(0, activeCount - 1);
+      if (activeCount === 0) showCmpSyncToast(null);
+    };
+    const stop = subscribeProfileSync(p, {
+      onSyncing: () => showCmpSyncToast(t('liveSyncing'), 'syncing'),
+      onUpdated: (ev) => {
+        activeCount = Math.max(0, activeCount - 1);
+        applyCompareSideUpdate(p, { broadcast: true, revision: ev?.revision });
+      },
+      onDone: doneOne,
+    });
+    stopCompareSyncs.push(stop);
+  });
+}
+
+onPwaProfileUpdate(({ player, revision }) => {
+  applyCompareSideUpdate(player, { broadcast: false, revision });
+});
 
 function renderSeasonOptions() {
   const sets = new Set([state.set, state.currentSet].filter(Boolean));

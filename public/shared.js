@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.3.12';
-import * as i18n from './i18n.js?v=1.3.12';
-import { icon } from './icons.js?v=1.3.12';
+import * as core from './core.js?v=1.4.0';
+import * as i18n from './i18n.js?v=1.4.0';
+import { icon } from './icons.js?v=1.4.0';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -260,7 +260,11 @@ export async function api(path) {
       if (res.status < 500) {
         // Preserve 2xx and genuine 4xx (including 404 on /api/profile so auto-refresh triggers).
         const body = await parseApiResponse(res);
-        return tagResponseMeta(body, { source: 'remote', cache: res.headers.get('x-cache') || null });
+        return tagResponseMeta(body, {
+          source: 'remote',
+          cache: res.headers.get('x-cache') || null,
+          syncStatus: res.headers.get('x-sync-status') || null,
+        });
       }
       if (res.status === 503 || res.status === 504 || res.status >= 520) {
         remoteDownUntil = Date.now() + REMOTE_COOLDOWN_MS;
@@ -273,6 +277,135 @@ export async function api(path) {
   // 3. Automatic seamless fallback: direct MetaTFT CORS call.
   const body = await parseApiResponse(await fetch(toDirectUrl(path)));
   return tagResponseMeta(body, { source: 'direct', cache: null });
+}
+
+export function getRemoteApiBaseUrl() {
+  return getRemoteApiBase();
+}
+
+// Subscribes to real-time SSE profile sync events from k-tft-api (Rust BE).
+export function subscribeProfileSync(player, { onSyncing = null, onUpdated = null, onDone = null } = {}) {
+  const remoteBase = getRemoteApiBase();
+  if (!remoteBase || Date.now() < remoteDownUntil || typeof EventSource === 'undefined' || !player) {
+    return () => {};
+  }
+  const url = `${remoteBase}/api/events/profile?${profileQuery(player)}`;
+  let es = null;
+  let closed = false;
+  let timer = null;
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timer);
+    try {
+      es?.close();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  try {
+    es = new EventSource(url);
+  } catch {
+    return () => {};
+  }
+
+  timer = setTimeout(() => {
+    close();
+    onDone?.({ status: 'timeout', has_changes: false });
+  }, 45_000);
+
+  es.addEventListener('status', (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data?.status === 'syncing') onSyncing?.(data);
+    } catch {
+      /* ignore */
+    }
+  });
+
+  es.addEventListener('profile_sync', (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data?.status === 'syncing') {
+        onSyncing?.(data);
+        return;
+      }
+      if (data?.status === 'updated' && data.has_changes) {
+        close();
+        onUpdated?.(data);
+        return;
+      }
+      close();
+      onDone?.(data);
+    } catch {
+      close();
+      onDone?.({ status: 'error', has_changes: false });
+    }
+  });
+
+  es.onerror = () => {
+    close();
+    onDone?.({ status: 'error', has_changes: false });
+  };
+
+  return close;
+}
+
+// PWA Cross-Tab & Service Worker live profile update channel.
+const SYNC_CHANNEL = 'k-tft-profile-sync';
+let syncBc = null;
+function getSyncChannel() {
+  if (syncBc || typeof BroadcastChannel === 'undefined') return syncBc;
+  try {
+    syncBc = new BroadcastChannel(SYNC_CHANNEL);
+  } catch {
+    syncBc = null;
+  }
+  return syncBc;
+}
+
+export function broadcastProfileUpdate(player, set = null, revision = null) {
+  if (!player?.region || !player?.name || !player?.tag) return;
+  const payload = {
+    type: 'PROFILE_UPDATED',
+    player: { region: player.region, name: player.name, tag: player.tag },
+    set,
+    revision,
+    at: Date.now(),
+  };
+  try {
+    getSyncChannel()?.postMessage(payload);
+  } catch {
+    /* ignore */
+  }
+  try {
+    navigator.serviceWorker?.controller?.postMessage(payload);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function onPwaProfileUpdate(handler) {
+  const seen = new Set();
+  const handle = (data) => {
+    if (!data || data.type !== 'PROFILE_UPDATED' || !data.player) return;
+    const dedup = `${data.player.region}|${data.player.name}#${data.player.tag}|${data.revision || data.at}`;
+    if (seen.has(dedup)) return;
+    seen.add(dedup);
+    if (seen.size > 40) seen.clear();
+    handler(data);
+  };
+  const bc = getSyncChannel();
+  const onBc = (e) => handle(e.data);
+  bc?.addEventListener('message', onBc);
+  const onSw = (e) => handle(e.data);
+  navigator.serviceWorker?.addEventListener?.('message', onSw);
+  return () => {
+    bc?.removeEventListener('message', onBc);
+    navigator.serviceWorker?.removeEventListener?.('message', onSw);
+  };
 }
 
 // Persistent player list & favorites endpoints on k-tft-api (gracefully no-ops in direct/offline mode).
