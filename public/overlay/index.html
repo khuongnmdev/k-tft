@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k-tft Overlay · Tải ứng dụng TFT Overlay cho Windows</title>
+  <meta name="description" content="Tải k-tft Overlay (Rust + Tauri v2) cho Windows: xem đội hình meta TFT Academy & MetaTFT, quét shop, ghim mini mode, xuyên chuột click-through, an toàn với Riot Vanguard.">
+  <meta name="theme-color" content="#121211">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121211;
+      --surface-1: #1a1a19;
+      --surface-2: #232321;
+      --border: #2e2e2b;
+      --border-strong: #3e3e3a;
+      --text-primary: #f0efec;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8e8d86;
+      --accent: #4e9af1;
+      --win: #38c996;
+      --gold: #e9b949;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(18, 18, 17, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .brand img { width: 26px; height: 26px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+    .nav-links a:hover { border-color: var(--accent); color: var(--text-primary); }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+      display: grid;
+      gap: 24px;
+    }
+    .hero {
+      background: linear-gradient(135deg, rgba(78, 154, 241, 0.12), rgba(56, 201, 150, 0.08)), var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 28px 24px;
+      display: grid;
+      gap: 16px;
+    }
+    .hero h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+    .hero p { margin: 0; color: var(--text-secondary); max-width: 680px; font-size: 15px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .pill.ok { border-color: rgba(56, 201, 150, 0.45); color: var(--win); }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .dl-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dl-card.recommended {
+      border-color: rgba(78, 154, 241, 0.65);
+      box-shadow: 0 0 0 1px rgba(78, 154, 241, 0.2);
+    }
+    .dl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dl-title { font-weight: 800; font-size: 16px; }
+    .dl-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(78, 154, 241, 0.16);
+      color: var(--accent);
+    }
+    .dl-desc { font-size: 13px; color: var(--text-secondary); margin: 0; }
+    .dl-info { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, monospace; }
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .dl-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .dl-card.recommended .dl-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0f1115;
+    }
+    .dl-card.recommended .dl-btn:hover { opacity: 0.92; }
+
+    .card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+    }
+    .card h2 { margin: 0; font-size: 17px; }
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .feat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .feat strong { display: block; margin-bottom: 4px; font-size: 13.5px; }
+    .feat span { font-size: 12.5px; color: var(--text-secondary); }
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      color: var(--gold);
+    }
+    .note { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../">
+      <img src="../favicon.svg" alt="k-tft">
+      <span>k-tft</span>
+      <span class="badge">Overlay v0.2.0</span>
+    </a>
+    <nav class="nav-links">
+      <a href="../">← Về trang chính</a>
+      <a href="../design/">Design System</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-meta">
+        <span class="pill ok">✓ An toàn 100% với Riot Vanguard</span>
+        <span class="pill">Rust + Tauri v2 · Windows 10/11 (x64)</span>
+        <span class="pill">Nhẹ ~35 MB RAM</span>
+      </div>
+      <h1>k-tft Overlay cho Windows</h1>
+      <p>
+        Ứng dụng overlay siêu nhẹ viết bằng Rust + Tauri v2, hiển thị đội hình meta mới nhất từ
+        <strong>TFT Academy</strong> &amp; <strong>MetaTFT</strong> ngay trên màn hình game (chế độ Borderless Windowed),
+        hỗ trợ ghim Mini Mode, xuyên chuột click-through và quét shop gợi ý tướng.
+      </p>
+    </section>
+
+    <section class="dl-grid">
+      <article class="dl-card recommended">
+        <div>
+          <div class="dl-head">
+            <span class="dl-title">Windows Installer (.exe)</span>
+            <span class="dl-tag">Khuyên dùng</span>
+          </div>
+          <p class="dl-desc" style="margin-top:8px">Bộ cài NSIS gọn nhẹ, tự tạo shortcut Start Menu &amp; gỡ cài đặt sạch sẽ.</p>
+        </div>
+        <div style="display:grid;gap:8px">
+          <div class="dl-info">k-tft-overlay_0.2.0_x64-setup.exe · 3.18 MB</div>
+          <a class="dl-btn" data-file="k-tft-overlay_0.2.0_x64-setup.exe" href="downloads/k-tft-overlay_0.2.0_x64-setup.exe" download>
+            ⬇ Tải bản cài đặt (.exe)
+          </a>
+        </div>
+      </article>
+
+      <article class="dl-card">
+        <div>
+          <div class="dl-head">
+            <span class="dl-title">Windows Portable (.exe)</span>
+          </div>
+          <p class="dl-desc" style="margin-top:8px">Chạy trực tiếp không cần cài đặt, phù hợp chép USB hoặc chơi ngoài net.</p>
+        </div>
+        <div style="display:grid;gap:8px">
+          <div class="dl-info">k-tft-overlay.exe · 13.1 MB</div>
+          <a class="dl-btn" data-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>
+            ⬇ Tải bản Portable (.exe)
+          </a>
+        </div>
+      </article>
+
+      <article class="dl-card">
+        <div>
+          <div class="dl-head">
+            <span class="dl-title">Windows MSI (.msi)</span>
+          </div>
+          <p class="dl-desc" style="margin-top:8px">Gói cài đặt chuẩn Microsoft Windows Installer cho máy công ty/doanh nghiệp.</p>
+        </div>
+        <div style="display:grid;gap:8px">
+          <div class="dl-info">k-tft-overlay_0.2.0_x64_en-US.msi · 4.62 MB</div>
+          <a class="dl-btn" data-file="k-tft-overlay_0.2.0_x64_en-US.msi" href="downloads/k-tft-overlay_0.2.0_x64_en-US.msi" download>
+            ⬇ Tải gói cài (.msi)
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Hướng dẫn nhanh &amp; Phím tắt</h2>
+      <div class="feat-grid">
+        <div class="feat">
+          <strong>Chế độ hiển thị trong game</strong>
+          <span>Đặt TFT ở chế độ <strong>Borderless (Không viền)</strong> trong cài đặt Video để overlay luôn nổi trên game.</span>
+        </div>
+        <div class="feat">
+          <strong>Phím tắt toàn cục</strong>
+          <span><kbd>Alt</kbd> + <kbd>T</kbd> Ẩn / Hiện overlay · <kbd>Alt</kbd> + <kbd>L</kbd> Bật / Tắt xuyên chuột (Click-through).</span>
+        </div>
+        <div class="feat">
+          <strong>Không can thiệp game</strong>
+          <span>Không hook DirectX/DLL, không đọc bộ nhớ RAM game, không macro — hoàn toàn an toàn với Vanguard.</span>
+        </div>
+      </div>
+      <p class="note">
+        Lưu ý: Vì file chưa ký chứng chỉ số EV trả phí, lần đầu mở Windows SmartScreen có thể hỏi xác nhận — bấm <em>More info → Run anyway</em> để chạy.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    // On static hosts without the local /overlay/downloads binaries (e.g. GitHub Pages), route downloads to tft.k-apps.dev.
+    if (location.hostname.endsWith('.github.io') || location.hostname.endsWith('.pages.dev')) {
+      document.querySelectorAll('a[data-file]').forEach((a) => {
+        a.href = `https://tft.k-apps.dev/overlay/downloads/${a.dataset.file}`;
+      });
+    }
+  </script>
+</body>
+</html>
