@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.4.2';
-import * as i18n from './i18n.js?v=1.4.2';
+import * as core from './core.js?v=1.4.3';
+import * as i18n from './i18n.js?v=1.4.3';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.2';
+} from './shared.js?v=1.4.3';
 
 const t = i18n.t;
 
@@ -559,19 +559,29 @@ function renderFavoritesBar() {
     el.innerHTML = '';
     return;
   }
+  const activeKey = state.player ? playerKey(state.player) : null;
   el.hidden = false;
   el.innerHTML = `
-    <span class="favorites-label">${icon('favoriteFilled')}<span>${t('favoriteTitle')}:</span></span>
+    <div class="favorites-head">
+      <span class="favorites-label">${icon('favoriteFilled')}<span>${t('favoriteTitle')}</span></span>
+      <span class="favorites-count">${list.length}</span>
+    </div>
     <div class="favorites-chips">
       ${list
-        .map(
-          (fav) => `
-        <div class="fav-chip tier-${fav.rankTier || 'iron'}" data-region="${esc(fav.region)}" data-name="${esc(fav.name)}" data-tag="${esc(fav.tag)}">
-          <span class="fav-chip-name">${esc(fav.name)}<small>#${esc(fav.tag)}</small></span>
-          ${fav.rank ? `<span class="fav-chip-rank">${esc(fav.rank)}</span>` : ''}
-          <button type="button" class="fav-chip-del" title="${t('favoriteRemove')}" data-del-region="${esc(fav.region)}" data-del-name="${esc(fav.name)}" data-del-tag="${esc(fav.tag)}">✕</button>
-        </div>`,
-        )
+        .map((fav) => {
+          const isActive = activeKey && playerKey(fav) === activeKey;
+          const tier = fav.rankTier || 'unranked';
+          return `
+        <div class="fav-chip tier-${tier}${isActive ? ' active' : ''}" data-region="${esc(fav.region)}" data-name="${esc(fav.name)}" data-tag="${esc(fav.tag)}" title="${esc(fav.name)}#${esc(fav.tag)}${fav.rank ? ` · ${esc(fav.rank)}` : ''}">
+          <div class="fav-chip-top">
+            <span class="fav-chip-name">${esc(fav.name)}<small>#${esc(fav.tag)}</small></span>
+            <button type="button" class="fav-chip-del" aria-label="${t('favoriteRemove')}" title="${t('favoriteRemove')}" data-del-region="${esc(fav.region)}" data-del-name="${esc(fav.name)}" data-del-tag="${esc(fav.tag)}">✕</button>
+          </div>
+          <div class="fav-chip-meta">
+            ${fav.rank ? `<span class="fav-chip-rank">${esc(fav.rank)}</span>` : `<span class="fav-chip-rank fav-chip-unranked">${esc((fav.region || '').toUpperCase())}</span>`}
+          </div>
+        </div>`;
+        })
         .join('')}
     </div>`;
 }
@@ -639,6 +649,7 @@ function switchTab(tab) {
   const hasData = state.all.length > 0;
   const hasSeasonHistory = core.extractSeasonHistory(state.profile, state.set).length > 0;
 
+  $('player-card').hidden = !isProfile || !state.player;
   $('placement-section').hidden = !isProfile || !hasData;
   $('controls').hidden = !isProfile || !hasData;
   $('comps-section').hidden = !isProfile || !hasData;
@@ -2665,6 +2676,63 @@ function setupTabs() {
   });
 }
 
+function goHome({ pushHistory = true } = {}) {
+  stopLiveSync?.();
+  stopLiveSync = null;
+  showSyncToast(null);
+
+  state.player = null;
+  state.set = null;
+  state.seasons = new Map();
+  state.profile = null;
+  state.profileSource = null;
+  state.all = [];
+  state.selected = null;
+  state.matchLimit = PAGE;
+  state.patch = 'all';
+  state.pendingPatch = null;
+  state.pendingTeam = null;
+  expandedMatchIds.clear();
+
+  for (const key of Object.keys(charts)) {
+    charts[key]?.destroy();
+    delete charts[key];
+  }
+
+  const playerInput = $('player');
+  if (playerInput) {
+    playerInput.value = '';
+    playerInput.dispatchEvent(new Event('change'));
+  }
+  const ac = $('autocomplete-dropdown');
+  if (ac) ac.hidden = true;
+  setStatus(null);
+
+  for (const id of [
+    'player-card',
+    'placement-section',
+    'controls',
+    'comps-section',
+    'charts',
+    'season-rank-section',
+    'mastery-section',
+    'matches-section',
+  ]) {
+    const section = $(id);
+    if (section) section.hidden = true;
+  }
+
+  switchTab('profile');
+  renderFavoritesBar();
+  updateMetaTags();
+
+  const homeUrl = new URL('./', location.href);
+  if (pushHistory) history.pushState({ home: true }, '', homeUrl);
+  else history.replaceState({ home: true }, '', homeUrl);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function setupFavoritesBar() {
   $('favorites-bar')?.addEventListener('click', (e) => {
     const delBtn = e.target.closest('.fav-chip-del');
@@ -2763,6 +2831,30 @@ function init() {
   const playerClear = setupInputClear($('player'), $('player-clear'));
   setupInputClear($('compare-input'), $('compare-input-clear'));
   setupInputClear($('compare-input-2'), $('compare-input-2-clear'));
+
+  document.querySelector('.topbar .brand')?.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    goHome({ pushHistory: true });
+    playerClear.sync();
+  });
+
+  window.addEventListener('popstate', () => {
+    const sp = new URLSearchParams(location.search);
+    const id = sp.get('id');
+    if (!id) {
+      goHome({ pushHistory: false });
+      playerClear.sync();
+      return;
+    }
+    const region = sp.get('r') || 'vn';
+    const setParam = /^TFTSet\d+(_\d+)?$/.test(sp.get('s') ?? '') ? sp.get('s') : null;
+    $('region').value = region;
+    $('player').value = id;
+    playerClear.sync();
+    const parsed = readInput();
+    if (parsed) load(parsed, { set: setParam });
+  });
 
   setupAutocomplete({
     inputEl: $('player'),
