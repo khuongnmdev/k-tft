@@ -60,12 +60,13 @@
   }
   </script>
 
-  <link rel="stylesheet" href="style.css?v=1.4.3">
+  <link rel="stylesheet" href="style.css?v=1.4.4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
+  <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
   <header class="topbar">
-    <a class="brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.3</span></a>
+    <a class="brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.4</span></a>
     <form id="search" class="search" autocomplete="off">
       <select id="region" aria-label="Server"></select>
       <div class="search-input-wrap has-clear">
@@ -77,6 +78,12 @@
       <button type="button" id="refresh" class="ghost" title="Yêu cầu MetaTFT cập nhật trận mới" aria-label="Yêu cầu MetaTFT cập nhật trận mới" data-i18n-title="refreshBtnTitle" data-i18n-aria="refreshBtnTitle"><span class="btn-icon" data-icon="refresh"></span><span class="refresh-label" data-i18n="refreshBtn">Cập nhật</span></button>
     </form>
     <div class="topbar-right">
+      <div class="ui-scale-switcher" id="ui-scale-switcher" role="group" aria-label="Cỡ chữ giao diện" data-i18n-aria="uiScaleLabel" data-i18n-title="uiScaleLabel">
+        <span class="scale-ico" data-icon="fontSize"></span>
+        <button type="button" class="ui-scale-btn" data-ui-scale="compact" data-i18n="fontSizeShortCompact">100%</button>
+        <button type="button" class="ui-scale-btn active" data-ui-scale="normal" data-i18n="fontSizeShortNormal">110%</button>
+        <button type="button" class="ui-scale-btn" data-ui-scale="large" data-i18n="fontSizeShortLarge">124%</button>
+      </div>
       <button type="button" id="density-toggle" class="density-btn" aria-pressed="false" title="Chuyển chế độ hiển thị Gọn / Thoáng" data-i18n-title="densityToggleTitle">
         <span class="btn-icon" data-icon="density"></span>
         <span class="density-label" data-i18n="densityComfortable">Thoáng</span>
@@ -109,9 +116,14 @@
 
   <div id="favorites-bar" class="favorites-bar" hidden></div>
 
-  <nav class="view-tabs" id="view-tabs">
-    <button type="button" class="tab-btn active" id="tab-profile" data-tab="profile"><span class="btn-icon" data-icon="profile"></span><span data-i18n="tabProfile">Hồ sơ kỳ thủ</span></button>
-    <button type="button" class="tab-btn" id="tab-meta" data-tab="meta"><span class="btn-icon" data-icon="meta"></span><span data-i18n="tabMeta">Meta Tier List</span></button>
+  <nav class="view-tabs" id="view-tabs" role="tablist">
+    <button type="button" class="tab-btn active" id="tab-profile" data-tab="profile" role="tab"><span class="btn-icon" data-icon="profile"></span><span data-i18n="tabProfile">Hồ sơ kỳ thủ</span></button>
+    <button type="button" class="tab-btn" id="tab-meta" data-tab="meta" role="tab"><span class="btn-icon" data-icon="meta"></span><span data-i18n="tabMeta">Meta Tier List</span></button>
+    <button type="button" class="tab-btn" id="tab-augments" data-tab="augments" role="tab"><span class="btn-icon" data-icon="sparkle"></span><span data-i18n="tabAugments">Lõi Nâng Cấp</span></button>
+    <button type="button" class="tab-btn" id="tab-items" data-tab="items" role="tab"><span class="btn-icon" data-icon="items"></span><span data-i18n="tabItems">Trang bị</span></button>
+    <button type="button" class="tab-btn" id="tab-team-codes" data-tab="team-codes" role="tab"><span class="btn-icon" data-icon="bookmark"></span><span data-i18n="tabTeamCodes">Bài tủ</span></button>
+    <button type="button" class="tab-btn" id="tab-tables" data-tab="tables" role="tab"><span class="btn-icon" data-icon="table"></span><span data-i18n="tabTables">Bảng tra cứu</span></button>
+    <button type="button" class="tab-btn" id="tab-notes" data-tab="notes" role="tab"><span class="btn-icon" data-icon="notes"></span><span data-i18n="tabNotes">Ghi chú</span></button>
   </nav>
 
   <main>
@@ -258,31 +270,225 @@
       <div id="matches"></div>
     </section>
 
-    <section id="meta-section" class="card" hidden>
-      <div class="card-head">
-        <h2><span class="sec-icon" data-icon="meta"></span><span id="meta-tier-heading">Meta Tier List</span></h2>
-        <p class="hint" id="meta-patch-info"></p>
-        <div class="meta-filters">
-          <label><span data-i18n="metaRankLabel">Rank</span>
-            <select id="meta-rank">
-              <option value="all" data-i18n="metaRankAll">Mọi rank</option>
-              <option value="plat" data-i18n="metaRankPlat">Bạch Kim+</option>
-              <option value="diamond" data-i18n="metaRankDiamond">Kim Cương+</option>
-              <option value="master" data-i18n="metaRankMaster">Cao Thủ+</option>
-            </select>
-          </label>
-          <label><span data-i18n="metaDaysLabel">Dữ liệu</span>
-            <select id="meta-days">
-              <option value="1">1</option>
-              <option value="3">3</option>
-              <option value="7">7</option>
-            </select>
-          </label>
+    <section id="meta-section" class="tierlists-screen" hidden>
+      <div class="tierlists-top">
+        <div class="tierlists-filterbar">
+          <div class="filterbar-left">
+            <fieldset class="filter-fieldset">
+              <legend class="filter-legend" data-i18n="filterGroupSource">Nguồn dữ liệu</legend>
+              <div class="source-switch" id="meta-source-switch" role="group">
+                <button type="button" class="src-btn active" data-source="tftacademy" data-i18n="sourceTftAcademy">TFT Academy</button>
+                <button type="button" class="src-btn" data-source="metatft" data-i18n="sourceMetaTft">MetaTFT</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-fieldset">
+              <legend class="filter-legend" data-i18n="filterGroupTier">Tier</legend>
+              <div class="tier-pills" id="meta-tier-pills">
+                <button type="button" class="tier-pill active" data-tier="all" data-i18n="tierAll">Tất cả</button>
+                <button type="button" class="tier-pill" data-tier="S">S</button>
+                <button type="button" class="tier-pill" data-tier="A">A</button>
+                <button type="button" class="tier-pill" data-tier="B">B</button>
+                <button type="button" class="tier-pill" data-tier="C">C</button>
+                <button type="button" class="tier-pill" data-tier="D">D</button>
+                <button type="button" class="tier-pill tier-pill-x" data-tier="X">X</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-fieldset">
+              <legend class="filter-legend" data-i18n="filterGroupStyle">Phong cách</legend>
+              <div class="style-pills" id="meta-style-pills">
+                <button type="button" class="tier-pill active" data-style="all" data-i18n="styleAll">Mọi lối chơi</button>
+                <button type="button" class="tier-pill" data-style="fast" data-i18n="styleFast">Fast 8/9</button>
+                <button type="button" class="tier-pill" data-style="reroll" data-i18n="styleReroll">Reroll</button>
+              </div>
+            </fieldset>
+
+            <div id="meta-metatft-filters" class="meta-filters-inline" hidden>
+              <label><span data-i18n="metaRankLabel">Rank</span>
+                <select id="meta-rank">
+                  <option value="all" data-i18n="metaRankAll">Mọi rank</option>
+                  <option value="plat" data-i18n="metaRankPlat">Bạch Kim+</option>
+                  <option value="diamond" data-i18n="metaRankDiamond">Kim Cương+</option>
+                  <option value="master" data-i18n="metaRankMaster">Cao Thủ+</option>
+                </select>
+              </label>
+              <label><span data-i18n="metaDaysLabel">Dữ liệu</span>
+                <select id="meta-days">
+                  <option value="1">1</option>
+                  <option value="3">3</option>
+                  <option value="7">7</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="filterbar-right">
+            <span id="meta-patch-pill" class="badge-patch" hidden></span>
+            <span id="meta-source-badge" class="tft-pill" hidden></span>
+            <div class="search-box compact-search">
+              <span class="search-icon" data-icon="search"></span>
+              <input id="meta-search-input" type="search" placeholder="Tìm tướng, tộc/hệ, đội hình…" data-i18n-ph="metaSearchPlaceholder" autocomplete="off" spellcheck="false">
+              <button type="button" id="meta-search-clear" class="clear-btn" hidden aria-label="Clear"><span data-icon="close"></span></button>
+            </div>
+            <button type="button" id="btn-meta-refresh" class="icon-btn" title="Làm mới dữ liệu" data-i18n-title="refreshMetaTitle"><span data-icon="refresh"></span></button>
+          </div>
         </div>
       </div>
-      <p class="hint meta-hint" data-i18n="metaTierHint">Xếp tier theo hạng trung bình.</p>
-      <div id="meta-status" class="meta-status" hidden></div>
-      <div id="meta-tiers" class="meta-tiers"></div>
+      <div id="meta-notice" class="notice-bar" hidden></div>
+      <div id="tierlists-board" class="tierlists-board"></div>
+    </section>
+
+    <section id="augments-section" class="catalog-screen" hidden>
+      <div class="catalog-toolbar">
+        <div class="catalog-toolbar-top">
+          <div class="search-box catalog-search">
+            <span class="search-icon" data-icon="search"></span>
+            <input id="aug-search-input" type="search" placeholder="Tìm tên lõi (Việt / Anh), hệ, tướng…" data-i18n-ph="augSearchPlaceholder" autocomplete="off" spellcheck="false">
+            <button type="button" id="aug-search-clear" class="clear-btn" hidden aria-label="Clear"><span data-icon="close"></span></button>
+          </div>
+          <div class="catalog-toolbar-right">
+            <span id="aug-count-badge" class="badge-ver"></span>
+            <button type="button" id="btn-aug-refresh" class="icon-btn" title="Làm mới dữ liệu" data-i18n-title="refreshMetaTitle"><span data-icon="refresh"></span></button>
+          </div>
+        </div>
+        <div class="catalog-filters">
+          <div class="tier-pills" id="aug-rarity-pills">
+            <button type="button" class="tier-pill active" data-rarity="all" data-i18n="rarityAll">Mọi bậc</button>
+            <button type="button" class="tier-pill rarity-silver" data-rarity="silver" data-i18n="raritySilver">Bạc</button>
+            <button type="button" class="tier-pill rarity-gold" data-rarity="gold" data-i18n="rarityGold">Vàng</button>
+            <button type="button" class="tier-pill rarity-prismatic" data-rarity="prismatic" data-i18n="rarityPrismatic">Kim Cương</button>
+          </div>
+          <div class="tier-pills" id="aug-stage-pills">
+            <button type="button" class="tier-pill active" data-stage="All" data-i18n="stageAll">Mọi vòng</button>
+            <button type="button" class="tier-pill" data-stage="2-1">2-1</button>
+            <button type="button" class="tier-pill" data-stage="3-2">3-2</button>
+            <button type="button" class="tier-pill" data-stage="4-2">4-2</button>
+          </div>
+          <div class="tier-pills" id="aug-tier-pills">
+            <button type="button" class="tier-pill active" data-tier="all" data-i18n="tierAll">Tất cả</button>
+            <button type="button" class="tier-pill" data-tier="S">S</button>
+            <button type="button" class="tier-pill" data-tier="A">A</button>
+            <button type="button" class="tier-pill" data-tier="B">B</button>
+            <button type="button" class="tier-pill" data-tier="C">C</button>
+          </div>
+        </div>
+      </div>
+      <div id="augment-grid" class="catalog-grid"></div>
+    </section>
+
+    <section id="items-section" class="catalog-screen" hidden>
+      <div class="catalog-toolbar">
+        <div class="catalog-toolbar-top">
+          <div class="search-box catalog-search">
+            <span class="search-icon" data-icon="search"></span>
+            <input id="item-search-input" type="search" placeholder="Tìm trang bị (Việt / Anh), tướng cầm…" data-i18n-ph="itemSearchPlaceholder" autocomplete="off" spellcheck="false">
+            <button type="button" id="item-search-clear" class="clear-btn" hidden aria-label="Clear"><span data-icon="close"></span></button>
+          </div>
+          <div class="catalog-toolbar-right">
+            <span id="item-count-badge" class="badge-ver"></span>
+            <button type="button" id="btn-item-refresh" class="icon-btn" title="Làm mới dữ liệu" data-i18n-title="refreshMetaTitle"><span data-icon="refresh"></span></button>
+          </div>
+        </div>
+        <div class="catalog-filters">
+          <div class="tier-pills" id="item-cat-pills">
+            <button type="button" class="tier-pill active" data-cat="all" data-i18n="itemCatAll">Tất cả</button>
+            <button type="button" class="tier-pill" data-cat="craftable" data-i18n="itemCatCraftable">Ghép</button>
+            <button type="button" class="tier-pill" data-cat="emblem" data-i18n="itemCatEmblem">Ấn</button>
+            <button type="button" class="tier-pill" data-cat="radiant" data-i18n="itemCatRadiant">Ánh Sáng</button>
+            <button type="button" class="tier-pill" data-cat="artifact" data-i18n="itemCatArtifact">Tạo Tác</button>
+            <button type="button" class="tier-pill" data-cat="support" data-i18n="itemCatSupport">Hỗ Trợ</button>
+          </div>
+          <div class="tier-pills" id="item-tier-pills">
+            <button type="button" class="tier-pill active" data-tier="all" data-i18n="tierAll">Tất cả</button>
+            <button type="button" class="tier-pill" data-tier="S">S</button>
+            <button type="button" class="tier-pill" data-tier="A">A</button>
+            <button type="button" class="tier-pill" data-tier="B">B</button>
+            <button type="button" class="tier-pill" data-tier="C">C</button>
+          </div>
+        </div>
+      </div>
+      <div id="item-slam-bar" class="item-slam-bar"></div>
+      <div id="item-slam-results" class="item-slam-results" hidden></div>
+      <div id="item-grid" class="catalog-grid"></div>
+    </section>
+
+    <section id="team-codes-section" class="catalog-screen" hidden>
+      <div class="catalog-toolbar">
+        <div class="catalog-toolbar-top">
+          <div class="team-codes-head-left">
+            <div class="search-box catalog-search">
+              <span class="search-icon" data-icon="search"></span>
+              <input id="tc-search-input" type="search" placeholder="Tìm bài tủ theo tên, ghi chú, mã…" data-i18n-ph="teamCodesSearchPlaceholder" autocomplete="off" spellcheck="false">
+              <button type="button" id="tc-search-clear" class="clear-btn" hidden aria-label="Clear"><span data-icon="close"></span></button>
+            </div>
+            <span id="tc-sync-badge" class="tft-pill" data-i18n="teamCodesSyncLocal">Lưu cục bộ</span>
+            <span id="tc-count-badge" class="badge-ver"></span>
+          </div>
+          <button type="button" id="btn-tc-new" class="gold-cta-btn">
+            <span data-icon="bookmark"></span>
+            <span data-i18n="teamCodesAddBtn">Thêm bài tủ</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="tc-form-wrap" class="tc-form-wrap" hidden>
+        <form id="tc-form" class="tc-form">
+          <input id="tc-edit-id" type="hidden" value="">
+          <div class="tc-form-grid">
+            <label class="tc-field">
+              <span class="field-caption" data-i18n="teamCodesFormTitle">Tên đội hình</span>
+              <input id="tc-title-input" type="text" placeholder="VD: Fast 8 Ahri KDA, Reroll Lux…" data-i18n-ph="teamCodesFormTitlePlaceholder" autocomplete="off">
+            </label>
+            <label class="tc-field">
+              <span class="field-caption" data-i18n="teamCodesFormCode">Mã Team Planner</span>
+              <input id="tc-code-input" type="text" class="mono" placeholder="Dán mã 02... từ Đội Của Tôi trong TFT" data-i18n-ph="teamCodesFormCodePlaceholder" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <label class="tc-field">
+            <span class="field-caption" data-i18n="teamCodesFormNotes">Ghi chú (lõi, đồ, cách xoay bài)</span>
+            <input id="tc-notes-input" type="text" placeholder="Tùy chọn: Mẹo đi chợ, giữ máu, đồ bắt buộc…" data-i18n-ph="teamCodesFormNotesPlaceholder" autocomplete="off">
+          </label>
+          <div class="tc-form-footer">
+            <label class="tc-pin-check">
+              <input id="tc-pin-input" type="checkbox" class="toggle-input">
+              <span data-i18n="teamCodesFormPin">Ghim lên đầu danh sách</span>
+            </label>
+            <div class="tc-form-actions">
+              <span id="tc-form-error" class="tc-form-error" hidden></span>
+              <button type="button" id="btn-tc-cancel" class="chip-btn" data-i18n="teamCodesCancelBtn">Hủy</button>
+              <button type="submit" id="btn-tc-save" class="gold-cta-btn" data-i18n="teamCodesSaveBtn">Lưu bài tủ</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div id="team-codes-grid" class="catalog-grid tc-grid"></div>
+    </section>
+
+    <section id="tables-section" class="tables-screen" hidden>
+      <div class="tables-header">
+        <div class="section-label"><span data-icon="table"></span><span data-i18n="tablesTitle">Bảng tra cứu TFT (Roll Odds, Bể tướng, XP &amp; Ghép trang bị)</span></div>
+        <span id="tables-active-lvl-badge" class="badge-patch"></span>
+      </div>
+      <div id="tables-bento-grid" class="tables-bento-grid"></div>
+    </section>
+
+    <section id="notes-section" class="notes-screen" hidden>
+      <div class="catalog-toolbar">
+        <div class="catalog-toolbar-top">
+          <div class="team-codes-head-left">
+            <div class="section-label"><span data-icon="notes"></span><span data-i18n="tabNotes">Ghi chú</span></div>
+            <span id="notes-count-badge" class="badge-ver"></span>
+            <span id="notes-save-indicator" class="notes-save-badge" hidden></span>
+          </div>
+          <button type="button" id="btn-note-new" class="gold-cta-btn">
+            <span data-icon="notes"></span>
+            <span data-i18n="notesNewBtn">Ghi chú mới</span>
+          </button>
+        </div>
+      </div>
+      <div id="notes-workspace" class="notes-layout"></div>
     </section>
   </main>
 
@@ -339,12 +545,12 @@
 
   <footer class="foot">
     <div data-i18n="footerText">Dữ liệu lấy từ MetaTFT (API không chính thức). Đội hình được ghép với các comp meta MetaTFT lưu cho từng mùa.</div>
-    <div class="foot-meta">k-tft · <span class="app-version">v1.4.3</span> · <a href="overlay/" class="foot-link">Tải Overlay (.exe)</a> · <a href="design/" class="foot-link">Design System</a></div>
+    <div class="foot-meta">k-tft · <span class="app-version">v1.4.4</span> · <a href="overlay/" class="foot-link">Tải Overlay (.exe)</a> · <a href="design/" class="foot-link">Design System</a></div>
   </footer>
 
-  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.4.3</div>
+  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.4.4</div>
 
-  <script type="module" src="app.js?v=1.4.3"></script>
+  <script type="module" src="app.js?v=1.4.4"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Pure data logic (no DOM) — shared by the browser app and the Node self-check.
 
-export const APP_VERSION = '1.4.3';
+export const APP_VERSION = '1.4.4';
 
 export const RANKED_QUEUE = 1100;
 
@@ -163,27 +163,49 @@ export function buildSeasonTimeline(histories, currentSet = null) {
 
 // ---------- Static lookups (units / traits / items) ----------
 
+export function cleanTftDesc(raw, curveValues = null, curveTable = null) {
+  if (!raw) return '';
+  const vals = { ...(curveTable || {}), ...(curveValues || {}) };
+  const withNums = String(raw).replace(/<TFTCurveTable\b([^>]*?)\/?>/gi, (_, attrs) => {
+    const rowMatch = /\brow=["']([^"']+)["']/i.exec(attrs);
+    if (!rowMatch) return '';
+    const entry = vals[rowMatch[1]];
+    const val = Array.isArray(entry?.[0]) ? entry[0][1] : entry?.[0];
+    if (val == null || Number.isNaN(Number(val))) return '';
+    if (/\bformat=["']percent["']/i.test(attrs)) {
+      return `${Number((Number(val) * 100).toFixed(1))}%`;
+    }
+    return String(Number(Number(val).toFixed(2)));
+  });
+  return withNums.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
 export function buildLookups(setData) {
   const units = new Map();
-  for (const u of setData.units ?? []) {
+  for (const u of setData?.units ?? []) {
+    const rawCode = typeof u.code === 'string' ? u.code.trim() : '';
+    const code = /^[0-9a-fA-F]{1,3}$/.test(rawCode) ? rawCode.toLowerCase().padStart(3, '0') : null;
     const info = {
       apiName: u.apiName,
       name: (u.name ?? u.apiName).trim(),
       cost: u.cost ?? 0,
       icon: sized(`${CDN}/champions/${u.apiName.toLowerCase()}.png`, 64),
+      traitApiNames: Array.isArray(u.traitApiNames) ? u.traitApiNames : [],
+      code,
     };
     for (const a of u.assetNames ?? []) units.set(a, info);
     units.set(u.apiName, info);
   }
-  for (const [asset, api] of Object.entries(setData.unitAssetNames ?? {})) {
+  for (const [asset, api] of Object.entries(setData?.unitAssetNames ?? {})) {
     if (!units.has(asset) && units.has(api)) units.set(asset, units.get(api));
   }
   const traits = new Map();
-  for (const t of setData.traits ?? []) {
+  for (const t of setData?.traits ?? []) {
     const info = {
       apiName: t.apiName,
       name: (t.name ?? t.apiName).trim(),
       type: t.type,
+      isUnique: t.type === 'unique',
       effects: t.effects ?? [],
       icon: `${CDN}/traits/${t.apiName.toLowerCase()}.png`,
     };
@@ -196,17 +218,40 @@ export function buildLookups(setData) {
     }
   }
   const items = new Map();
-  for (const it of setData.items ?? []) {
-    items.set(it.apiName, { name: it.name, icon: sized(`${CDN}/items/${it.apiName.toLowerCase()}.png`, 40) });
+  for (const it of setData?.items ?? []) {
+    const mergedTags = [...new Set([...(it.tags ?? []), ...(it.itemTags ?? [])])];
+    items.set(it.apiName, {
+      id: it.apiName,
+      name: (it.name ?? it.apiName).trim(),
+      enName: (it.en_name ?? it.name ?? it.apiName).trim(),
+      icon: sized(`${CDN}/items/${it.apiName.toLowerCase()}.png`, 40),
+      composition: Array.isArray(it.composition) ? it.composition : [],
+      tags: mergedTags,
+    });
   }
   const augments = new Map();
-  for (const a of setData.augments ?? []) augments.set(a.apiName, { name: a.name });
+  for (const a of setData?.augments ?? []) {
+    augments.set(a.apiName, {
+      id: a.apiName,
+      name: (a.name ?? prettyId(a.apiName)).trim(),
+      enName: (a.en_name ?? a.name ?? prettyId(a.apiName)).trim(),
+      desc: cleanTftDesc(a.desc ?? '', a.curveValues, a.curveTable),
+      icon: sized(`${CDN}/augments/${a.apiName.toLowerCase()}.png`, 48),
+      rounds: Array.isArray(a.rounds) ? a.rounds : [],
+      associatedTraits: Array.isArray(a.associatedTraits) ? a.associatedTraits : [],
+      rarity: a.rarity ?? null,
+      manualTags: Array.isArray(a.manual_tags) ? a.manual_tags : [],
+    });
+  }
   const unitsLower = new Map([...units].map(([k, v]) => [k.toLowerCase(), v]));
-  return { units, unitsLower, traits, items, augments };
+  const traitsLower = new Map([...traits].map(([k, v]) => [k.toLowerCase(), v]));
+  const itemsLower = new Map([...items].map(([k, v]) => [k.toLowerCase(), v]));
+  const augmentsLower = new Map([...augments].map(([k, v]) => [k.toLowerCase(), v]));
+  return { units, unitsLower, traits, traitsLower, items, itemsLower, augments, augmentsLower };
 }
 
 // Readable fallback for ids the lookup doesn't know: "TFT9_TwistedFate" -> "Twisted Fate".
-function prettyId(id) {
+export function prettyId(id) {
   if (!id) return '';
   const s = String(id)
     .replace(/^(DA_|TFT\d*[a-z]?_|Set\d+[a-z]?_)/i, '')
@@ -218,23 +263,32 @@ function prettyId(id) {
 }
 
 export function unitInfo(lk, id) {
-  if (!id) return { apiName: '', name: '', cost: 0, icon: '' };
+  if (!id) return { apiName: '', name: '', cost: 0, icon: '', traitApiNames: [], code: null };
   return lk?.units?.get(id) ?? lk?.unitsLower?.get(String(id).toLowerCase()) ?? {
     apiName: id,
     name: prettyId(id),
     cost: 0,
     icon: sized(`${CDN}/champions/${String(id).toLowerCase()}.png`, 64),
+    traitApiNames: [],
+    code: null,
   };
 }
 
 export function itemInfo(lk, id) {
-  if (!id) return { name: '', icon: '' };
-  return lk?.items?.get(id) ?? { name: String(id).replace(/^DA_/, ''), icon: sized(`${CDN}/items/${String(id).toLowerCase()}.png`, 40) };
+  if (!id) return { id: '', name: '', enName: '', icon: '', composition: [], tags: [] };
+  return lk?.items?.get(id) ?? lk?.itemsLower?.get(String(id).toLowerCase()) ?? {
+    id,
+    name: prettyId(id) || String(id).replace(/^DA_/, ''),
+    enName: prettyId(id) || String(id).replace(/^DA_/, ''),
+    icon: sized(`${CDN}/items/${String(id).toLowerCase()}.png`, 40),
+    composition: [],
+    tags: [],
+  };
 }
 
 export function traitInfo(lk, base) {
   if (!base) return { name: '', icon: '' };
-  const t = lk?.traits?.get(base);
+  const t = lk?.traits?.get(base) ?? lk?.traitsLower?.get(String(base).toLowerCase());
   const rawIcon = t?.icon ?? `${CDN}/traits/${String(base).toLowerCase()}.png`;
   return {
     name: t?.name ?? prettyId(base),
@@ -1240,4 +1294,1118 @@ export function processMetaTierList(clusters, stats, groups) {
     });
   }
   return list.sort((a, b) => a.avgPlace - b.avgPlace);
+}
+
+// ---------- TFT Reference Data, X-Tier, Levels, Traits & Meta Tools ----------
+
+/** Standard TFT shop roll odds by player level: [1-cost, 2-cost, 3-cost, 4-cost, 5-cost] (%). */
+export const TFT_ROLL_ODDS = {
+  2: [100, 0, 0, 0, 0],
+  3: [75, 25, 0, 0, 0],
+  4: [55, 30, 15, 0, 0],
+  5: [45, 33, 20, 2, 0],
+  6: [30, 40, 25, 5, 0],
+  7: [19, 30, 40, 10, 1],
+  8: [18, 25, 32, 22, 3],
+  9: [15, 20, 25, 30, 10],
+  10: [5, 10, 20, 40, 25],
+};
+
+export function getRollOddsForLevel(level) {
+  const clamped = Math.max(2, Math.min(10, Number(level) || 8));
+  return { level: clamped, odds: TFT_ROLL_ODDS[clamped] || TFT_ROLL_ODDS[8] };
+}
+
+export const TFT_POOL_SIZES = [
+  { cost: 1, pool: 30 },
+  { cost: 2, pool: 25 },
+  { cost: 3, pool: 18 },
+  { cost: 4, pool: 10 },
+  { cost: 5, pool: 9 },
+];
+
+export const TFT_XP_LEVELS = [
+  { level: 3, xp: 2, stage: '2-1' },
+  { level: 4, xp: 6, stage: '2-1 / 2-2' },
+  { level: 5, xp: 10, stage: '2-5' },
+  { level: 6, xp: 20, stage: '3-2' },
+  { level: 7, xp: 36, stage: '3-5 / 4-1' },
+  { level: 8, xp: 48, stage: '4-2' },
+  { level: 9, xp: 76, stage: '4-5 / 5-1' },
+  { level: 10, xp: 84, stage: '5-5 / 6-1' },
+];
+
+export const TFT_STREAK_GOLD = [
+  { streak: '2 – 3', bonus: '+1g' },
+  { streak: '4', bonus: '+2g' },
+  { streak: '5+', bonus: '+3g' },
+];
+
+export const TFT_INTEREST_GOLD = [
+  { bank: '10g', interest: '+1g' },
+  { bank: '20g', interest: '+2g' },
+  { bank: '30g', interest: '+3g' },
+  { bank: '40g', interest: '+4g' },
+  { bank: '50g+', interest: '+5g' },
+];
+
+export const TIER_ROWS = ['S', 'A', 'B', 'C', 'D', 'X'];
+export const TIER_ORDER = { S: 0, A: 1, B: 2, C: 3, D: 4, X: 5 };
+export const SUB_TIER_ORDER = { S: 0, A: 1, B: 2, C: 3, D: 4 };
+
+const STICKER_SUB_TIER = { 8: 'S', 9: 'A', 10: 'B', 11: 'C', 12: 'D' };
+
+/** Maps TFT Academy's `sticker` enum (`8..12`) on X-tier comps to `S/A/B/C/D`. */
+export function stickerSubTier(sticker) {
+  if (sticker == null) return null;
+  return STICKER_SUB_TIER[Number(sticker)] ?? null;
+}
+
+export function normalizeTierRow(tier) {
+  const up = String(tier || 'B').trim().toUpperCase();
+  if (up === 'X') return 'X';
+  if (up === 'S+' || up === 'S') return 'S';
+  if (up === 'A' || up === 'B' || up === 'C' || up === 'D') return up;
+  return 'D';
+}
+
+export function normalizeStyleKey(raw) {
+  const lower = String(raw || '').trim().toLowerCase();
+  if (lower.includes('fast 9')) return 'fast_9';
+  if (lower.includes('fast 8')) return 'fast_8';
+  if (lower.includes('1-cost') || lower === 'lvl 5' || lower === 'level 5') return 'reroll_5';
+  if (lower.includes('2-cost') || lower === 'lvl 6' || lower === 'level 6') return 'reroll_6';
+  if (lower.includes('3-cost') || lower === 'lvl 7' || lower === 'level 7') return 'reroll_7';
+  if (lower === 'lvl 8' || lower === 'level 8') return 'reroll_8';
+  if (lower === 'standard') return 'standard';
+  return 'custom';
+}
+
+export function parseFlexLevel(pred) {
+  const m = /^tft_flex_lv(\d+)$/i.exec(String(pred || '').trim());
+  if (!m) return null;
+  const lv = Number(m[1]);
+  return lv >= 4 && lv <= 10 ? lv : null;
+}
+
+/** Normalizes Riot/MetaTFT trait style codes into 1=Bronze, 2=Silver, 3=Gold, 4=Prismatic. */
+export function normalizeTraitStyle(rawStyle, tierFallback = 1) {
+  const s = Number(rawStyle) || 0;
+  if (s === 1) return 1;
+  if (s === 2) return 2;
+  if (s === 3 || s === 6) return 3;
+  if (s === 4 || s === 5) return 4;
+  const tf = Number(tierFallback) || 1;
+  if (tf <= 1) return 1;
+  if (tf === 2) return 2;
+  if (tf === 3) return 3;
+  return 4;
+}
+
+function lookupTraitMeta(lk, id) {
+  if (!lk || !id) return null;
+  const key = String(id);
+  const direct = lk.traits?.get(key) ?? lk.traitsLower?.get(key.toLowerCase());
+  if (direct) return direct;
+  const m = /^(TFT|Set)(\d+)_(.+)$/i.exec(key);
+  if (m) {
+    const alias = `${m[1].toLowerCase() === 'tft' ? 'Set' : 'TFT'}${m[2]}_${m[3]}`;
+    return lk.traits?.get(alias) ?? lk.traitsLower?.get(alias.toLowerCase()) ?? null;
+  }
+  return null;
+}
+
+function swapTraitAlias(id) {
+  if (String(id).startsWith('TFT')) return `Set${String(id).slice(3)}`;
+  if (String(id).startsWith('Set')) return `TFT${String(id).slice(3)}`;
+  return null;
+}
+
+/** Generates Riot TFT Team Planner code: `"02"` + 10x 3-char hex unit codes (padded `"000"`) + `setId`. */
+export function buildRiotTeamCode(unitIds, lk, setId) {
+  if (!lk || !setId || !Array.isArray(unitIds) || !unitIds.length) return null;
+  const seen = new Set();
+  const codes = [];
+  for (const uid of unitIds) {
+    if (codes.length >= 10) break;
+    const meta = unitInfo(lk, uid);
+    if (meta?.code && !seen.has(meta.code)) {
+      seen.add(meta.code);
+      codes.push(meta.code);
+    }
+  }
+  if (!codes.length) return null;
+  while (codes.length < 10) codes.push('000');
+  return `02${codes.join('')}${String(setId).trim()}`;
+}
+
+export function computeActiveTraits(unitIds, lk) {
+  if (!lk || !Array.isArray(unitIds)) return [];
+  const seenUnits = new Set();
+  const counts = new Map();
+  for (const uid of unitIds) {
+    const meta = unitInfo(lk, uid);
+    if (!meta?.apiName || seenUnits.has(meta.apiName.toLowerCase())) continue;
+    seenUnits.add(meta.apiName.toLowerCase());
+    for (const trId of meta.traitApiNames ?? []) {
+      counts.set(trId, (counts.get(trId) || 0) + 1);
+    }
+  }
+  const active = [];
+  for (const [traitId, count] of counts) {
+    const meta = lookupTraitMeta(lk, traitId);
+    if (!meta || meta.isUnique) continue;
+    let bestTier = 0;
+    let bestStyle = 0;
+    (meta.effects ?? []).forEach((eff, idx) => {
+      if (count >= (eff.minUnits ?? 0)) {
+        bestTier = idx + 1;
+        bestStyle = eff.style ?? 0;
+      }
+    });
+    if (bestTier > 0) {
+      const style = normalizeTraitStyle(bestStyle, bestTier);
+      active.push({
+        id: meta.apiName,
+        name: meta.name,
+        tier: bestTier,
+        count,
+        style,
+        icon: sized(meta.icon, 32),
+      });
+    }
+  }
+  return active.sort((a, b) => b.style - a.style || b.count - a.count || a.name.localeCompare(b.name));
+}
+
+export function enrichCompTraits(comp, lk) {
+  if (!comp || !Array.isArray(comp.traits) || !lk) return;
+  const seenUnits = new Set();
+  const unitTraitCounts = new Map();
+  for (const u of comp.units ?? []) {
+    const meta = unitInfo(lk, u.id);
+    const uKey = (meta.apiName || u.id || '').toLowerCase();
+    if (!uKey || seenUnits.has(uKey)) continue;
+    seenUnits.add(uKey);
+    for (const trId of meta.traitApiNames ?? []) {
+      const low = trId.toLowerCase();
+      unitTraitCounts.set(low, (unitTraitCounts.get(low) || 0) + 1);
+      const alias = swapTraitAlias(trId);
+      if (alias) unitTraitCounts.set(alias.toLowerCase(), (unitTraitCounts.get(alias.toLowerCase()) || 0) + 1);
+    }
+  }
+
+  for (const tr of comp.traits) {
+    const meta = lookupTraitMeta(lk, tr.id);
+    const counted =
+      unitTraitCounts.get(String(tr.id || '').toLowerCase()) ??
+      (meta ? unitTraitCounts.get(meta.apiName.toLowerCase()) : undefined) ??
+      0;
+
+    let finalCount = counted > 0 ? counted : tr.count || 0;
+    let finalStyle = 0;
+    let finalTier = tr.tier || 1;
+
+    if (meta && Array.isArray(meta.effects) && meta.effects.length > 0) {
+      if (finalCount > 0) {
+        let bestIdx = 0;
+        let bestRawStyle = 0;
+        meta.effects.forEach((eff, idx) => {
+          if (finalCount >= (eff.minUnits ?? 0)) {
+            bestIdx = idx + 1;
+            bestRawStyle = eff.style ?? 0;
+          }
+        });
+        if (bestIdx > 0) {
+          finalTier = bestIdx;
+          finalStyle = normalizeTraitStyle(bestRawStyle, bestIdx);
+        }
+      } else if (finalTier > 0) {
+        const idx = Math.min(finalTier, meta.effects.length) - 1;
+        const eff = meta.effects[idx];
+        finalCount = eff.minUnits ?? 0;
+        finalStyle = normalizeTraitStyle(eff.style ?? 0, finalTier);
+      }
+    }
+    if (finalStyle === 0) finalStyle = normalizeTraitStyle(tr.style, finalTier);
+    tr.tier = finalTier;
+    tr.count = finalCount;
+    tr.style = finalStyle;
+    if (meta?.name && (!tr.name || tr.name === tr.id)) tr.name = meta.name;
+    if (meta?.icon && !tr.icon) tr.icon = sized(meta.icon, 32);
+  }
+
+  comp.traits.sort((a, b) => b.style - a.style || b.count - a.count || String(a.name).localeCompare(String(b.name)));
+}
+
+export function sortCompUnits(units) {
+  return [...(units ?? [])].sort((a, b) => {
+    const aCarry = (a.items?.length ?? 0) > 0 ? 1 : 0;
+    const bCarry = (b.items?.length ?? 0) > 0 ? 1 : 0;
+    return (
+      bCarry - aCarry ||
+      Number(b.stars === 3) - Number(a.stars === 3) ||
+      (b.items?.length ?? 0) - (a.items?.length ?? 0) ||
+      (a.cost || 1) - (b.cost || 1) ||
+      String(a.name || '').localeCompare(String(b.name || ''))
+    );
+  });
+}
+
+function coreLevelFor(styleKey, finalCount) {
+  switch (styleKey) {
+    case 'reroll_5':
+      return Math.min(8, Math.max(5, Math.min(8, finalCount)));
+    case 'reroll_6':
+      return Math.min(8, Math.max(6, Math.min(8, finalCount)));
+    case 'reroll_7':
+      return Math.min(8, Math.max(7, Math.min(8, finalCount)));
+    case 'fast_9':
+      return Math.min(9, Math.max(8, finalCount));
+    default:
+      return Math.max(6, Math.min(8, finalCount));
+  }
+}
+
+function sortByEarlyPriority(units) {
+  return [...(units ?? [])].sort(
+    (a, b) =>
+      (a.cost || 1) - (b.cost || 1) ||
+      Number(b.stars === 3) - Number(a.stars === 3) ||
+      (b.items?.length ?? 0) - (a.items?.length ?? 0) ||
+      String(a.name || '').localeCompare(String(b.name || '')),
+  );
+}
+
+function buildStageUnits(targetLen, base, pool, maxCost) {
+  const picked = [];
+  const seen = new Set();
+  for (const u of base ?? []) {
+    if (picked.length >= targetLen) break;
+    if (u?.id && !seen.has(u.id)) {
+      seen.add(u.id);
+      picked.push(u);
+    }
+  }
+  for (const u of pool ?? []) {
+    if (picked.length >= targetLen) break;
+    if (u?.id && (u.cost || 1) <= maxCost && !seen.has(u.id)) {
+      seen.add(u.id);
+      picked.push(u);
+    }
+  }
+  for (const u of pool ?? []) {
+    if (picked.length >= targetLen) break;
+    if (u?.id && !seen.has(u.id)) {
+      seen.add(u.id);
+      picked.push(u);
+    }
+  }
+  return sortCompUnits(picked);
+}
+
+/** Builds a Lv 4 -> Lv 9 (and Lv 10 if flex data exists) level-by-level board progression. */
+export function buildLevelPlans({ styleKey = 'custom', earlyUnits = [], finalUnits = [], flexByLevel = {}, swaps = [] }) {
+  if (!finalUnits?.length) return [];
+  const finalByCost = sortByEarlyPriority(finalUnits);
+  const coreLvl = coreLevelFor(styleKey, finalUnits.length);
+  const hasEarly = earlyUnits.length > 0;
+  const plans = [];
+
+  const lv4Units = buildStageUnits(4, hasEarly ? earlyUnits : [], finalByCost, 3);
+  let prevIds = new Set(lv4Units.map((u) => u.id));
+  plans.push({ level: 4, is_core: false, is_estimated: !hasEarly, units: lv4Units, added_ids: [], flex_units: [], swaps: [] });
+
+  const lv5Units = buildStageUnits(5, lv4Units, finalByCost, 3);
+  plans.push({
+    level: 5,
+    is_core: coreLvl === 5,
+    is_estimated: true,
+    units: lv5Units,
+    added_ids: lv5Units.filter((u) => !prevIds.has(u.id)).map((u) => u.id),
+    flex_units: [],
+    swaps: [],
+  });
+  prevIds = new Set(lv5Units.map((u) => u.id));
+
+  const lv6Seed = finalByCost.filter((u) => (u.cost || 1) <= 3);
+  const lv6Mid = buildStageUnits(6, lv6Seed, lv4Units, 4);
+  const lv6Units = buildStageUnits(6, lv6Mid, finalByCost, 4);
+  plans.push({
+    level: 6,
+    is_core: coreLvl === 6,
+    is_estimated: coreLvl !== 6,
+    units: lv6Units,
+    added_ids: lv6Units.filter((u) => !prevIds.has(u.id)).map((u) => u.id),
+    flex_units: [],
+    swaps: [],
+  });
+  prevIds = new Set(lv6Units.map((u) => u.id));
+
+  const lv7Flex = flexByLevel[7] ?? [];
+  const lv7Units =
+    finalUnits.length <= 7
+      ? sortCompUnits(finalUnits)
+      : buildStageUnits(7, finalByCost.filter((u) => (u.cost || 1) <= 4), finalByCost, 5);
+  plans.push({
+    level: 7,
+    is_core: coreLvl === 7,
+    is_estimated: finalUnits.length > 7,
+    units: lv7Units,
+    added_ids: lv7Units.filter((u) => !prevIds.has(u.id)).map((u) => u.id),
+    flex_units: lv7Flex,
+    swaps: [],
+  });
+  prevIds = new Set(lv7Units.map((u) => u.id));
+
+  const lv8Flex = flexByLevel[8] ?? [];
+  const lv8Units =
+    finalUnits.length < 8 ? buildStageUnits(8, finalUnits, lv8Flex, 5) : buildStageUnits(8, finalUnits, finalByCost, 5);
+  plans.push({
+    level: 8,
+    is_core: coreLvl === 8 || ![5, 6, 7, 9].includes(coreLvl),
+    is_estimated: false,
+    units: lv8Units,
+    added_ids: lv8Units.filter((u) => !prevIds.has(u.id)).map((u) => u.id),
+    flex_units: lv8Flex,
+    swaps: [],
+  });
+  prevIds = new Set(lv8Units.map((u) => u.id));
+
+  const lv9Flex = flexByLevel[9] ?? [];
+  const lv9Units = [...finalUnits];
+  if (lv9Units.length < 9 && lv9Flex.length > 0 && !lv9Units.some((u) => u.id === lv9Flex[0].id)) {
+    lv9Units.push(lv9Flex[0]);
+  }
+  const sortedLv9 = sortCompUnits(lv9Units);
+  if (lv9Flex.length > 0 || finalUnits.length >= 9 || swaps.length > 0) {
+    plans.push({
+      level: 9,
+      is_core: coreLvl === 9,
+      is_estimated: false,
+      units: sortedLv9,
+      added_ids: sortedLv9.filter((u) => !prevIds.has(u.id)).map((u) => u.id),
+      flex_units: lv9Flex,
+      swaps: [...swaps],
+    });
+  }
+
+  const lv10Flex = flexByLevel[10] ?? [];
+  if (lv10Flex.length > 0) {
+    const base10 = plans[plans.length - 1]?.units ?? [];
+    const prev10 = new Set(base10.map((u) => u.id));
+    const lv10Units = [...base10];
+    if (!prev10.has(lv10Flex[0].id)) lv10Units.push(lv10Flex[0]);
+    const sorted10 = sortCompUnits(lv10Units);
+    plans.push({
+      level: 10,
+      is_core: false,
+      is_estimated: false,
+      units: sorted10,
+      added_ids: sorted10.filter((u) => !prev10.has(u.id)).map((u) => u.id),
+      flex_units: lv10Flex,
+      swaps: [],
+    });
+  }
+
+  return plans;
+}
+
+function mapAcademyUnit(rawUnit, lk) {
+  const meta = unitInfo(lk, rawUnit.apiName);
+  const items = (rawUnit.items ?? [])
+    .filter((id) => id && String(id).trim() && !isComponent(id))
+    .slice(0, 3)
+    .map((id) => {
+      const it = itemInfo(lk, id);
+      return { id, name: it.name, icon: it.icon };
+    });
+  return {
+    id: meta.apiName || rawUnit.apiName,
+    name: meta.name,
+    cost: Math.max(1, meta.cost || 1),
+    icon: meta.icon,
+    stars: Math.max(1, Math.min(3, Number(rawUnit.stars) || 2)),
+    board_index: rawUnit.boardIndex != null && rawUnit.boardIndex < 28 ? Number(rawUnit.boardIndex) : null,
+    items,
+  };
+}
+
+function extractAcademyFlexAndSwaps(guide, lk) {
+  const flexByLevel = {};
+  for (const lu of guide?.levelUpUnits ?? []) {
+    const entry = mapAcademyUnit(lu, lk);
+    for (const pred of lu.predecessors ?? []) {
+      const lv = parseFlexLevel(pred);
+      if (lv) {
+        flexByLevel[lv] ??= [];
+        flexByLevel[lv].push(entry);
+      }
+    }
+  }
+  const swaps = [];
+  for (const mc of guide?.maxCap ?? []) {
+    const pred = mc.predecessors?.[0];
+    if (!pred || parseFlexLevel(pred) != null) continue;
+    swaps.push({
+      remove_unit: unitInfo(lk, pred).name,
+      add_unit: mapAcademyUnit(mc, lk),
+    });
+  }
+  return { flexByLevel, swaps };
+}
+
+/** Normalizes raw TFT Academy `/api/tierlist/comps` JSON for direct fallback rendering. */
+export function normalizeDirectTftAcademyComps(rawAcademyJson, lk, { expectedSetNum = null, patch = null } = {}) {
+  const guides = rawAcademyJson?.guides ?? [];
+  if (!guides.length) return null;
+
+  const activeSet =
+    expectedSetNum && guides.some((g) => g.set === expectedSetNum)
+      ? expectedSetNum
+      : Math.max(...guides.map((g) => Number(g.set) || 0), 19);
+  const setId = `TFTSet${activeSet}`;
+
+  let updatedAt = null;
+  const filtered = guides
+    .filter((g) => g.set === activeSet && Array.isArray(g.finalComp) && g.finalComp.length > 0)
+    .sort((a, b) => {
+      const ta = String(a.tier || 'B').trim().toUpperCase();
+      const tb = String(b.tier || 'B').trim().toUpperCase();
+      const diff = (TIER_ORDER[ta] ?? 6) - (TIER_ORDER[tb] ?? 6);
+      if (diff !== 0) return diff;
+      if (ta === 'X' && tb === 'X') {
+        const sa = SUB_TIER_ORDER[stickerSubTier(a.sticker)] ?? 99;
+        const sb = SUB_TIER_ORDER[stickerSubTier(b.sticker)] ?? 99;
+        if (sa !== sb) return sa - sb;
+      }
+      return (a.displayIndex ?? 0) - (b.displayIndex ?? 0) || String(a.title || '').localeCompare(String(b.title || ''));
+    });
+
+  const comps = filtered.map((g) => {
+    if (g.updated && (!updatedAt || g.updated > updatedAt)) updatedAt = g.updated;
+    const unitIds = g.finalComp.map((u) => u.apiName);
+    const units = sortCompUnits(g.finalComp.map((u) => mapAcademyUnit(u, lk)));
+    const early_units = sortCompUnits((g.earlyComp ?? []).map((u) => mapAcademyUnit(u, lk)));
+    const traits = computeActiveTraits(unitIds, lk);
+    const tier = String(g.tier || 'B').trim().toUpperCase() || 'B';
+    const sub_tier = tier === 'X' ? stickerSubTier(g.sticker) : null;
+    const style_key = normalizeStyleKey(g.style);
+    const { flexByLevel, swaps } = extractAcademyFlexAndSwaps(g, lk);
+    const levels = buildLevelPlans({ styleKey: style_key, earlyUnits: early_units, finalUnits: units, flexByLevel, swaps });
+    const carousel = (g.carousel ?? []).slice(0, 4).map((c) => {
+      const it = itemInfo(lk, c.apiName);
+      return { id: c.apiName, name: it.name, icon: it.icon };
+    });
+    const tips = (g.tips ?? [])
+      .filter((tp) => tp?.tip && String(tp.tip).trim())
+      .map((tp) => ({ stage: tp.stage || '', tip: tp.tip }));
+
+    return {
+      id: g.compSlug || g.id,
+      title: g.title || g.compSlug || g.id,
+      tier,
+      sub_tier,
+      style_key,
+      style_raw: g.style || '',
+      difficulty: g.difficulty && String(g.difficulty).trim() ? g.difficulty : null,
+      traits,
+      units,
+      early_units,
+      levels,
+      tips,
+      augments_tip: g.augmentsTip && String(g.augmentsTip).trim() ? g.augmentsTip : null,
+      carousel,
+      has_board: units.some((u) => u.board_index != null),
+      stats: null,
+      source: 'tftacademy',
+      team_code: buildRiotTeamCode(unitIds, lk, setId),
+    };
+  });
+
+  return {
+    source: 'tftacademy',
+    requested_source: 'tftacademy',
+    fallback_used: false,
+    fallback_reason: null,
+    from_cache: false,
+    stale: false,
+    patch,
+    set_id: setId,
+    set_label: setLabel(setId),
+    updated_at: updatedAt,
+    total_games: null,
+    comps,
+  };
+}
+
+/** Merges `levelUpUnits` & `maxCap` extras from raw TFT Academy guides onto API-normalized comps. */
+export function mergeAcademyLevelExtras(comps, rawAcademyJson, lk) {
+  if (!Array.isArray(comps) || !rawAcademyJson?.guides?.length || !lk) return;
+  const bySlug = new Map();
+  for (const g of rawAcademyJson.guides) {
+    if (g.compSlug) bySlug.set(g.compSlug, g);
+    if (g.id) bySlug.set(g.id, g);
+  }
+  for (const comp of comps) {
+    const guide = bySlug.get(comp.id);
+    if (!guide) continue;
+    const { flexByLevel, swaps } = extractAcademyFlexAndSwaps(guide, lk);
+    if (Object.keys(flexByLevel).length > 0 || swaps.length > 0) {
+      comp.levels = buildLevelPlans({
+        styleKey: comp.style_key,
+        earlyUnits: comp.early_units,
+        finalUnits: comp.units,
+        flexByLevel,
+        swaps,
+      });
+    }
+  }
+}
+
+/** Enriches any `MetaPayload` (from k-tft-api or direct) with trait styles/counts, Riot team codes, and Lv 4-9 plans. */
+export function enrichMetaPayload(payload, lk, { rawAcademyJson = null, groups = [] } = {}) {
+  if (!payload || !Array.isArray(payload.comps)) return payload;
+  if (rawAcademyJson) mergeAcademyLevelExtras(payload.comps, rawAcademyJson, lk);
+
+  const userByKey = new Map((groups ?? []).map((g) => [g.key, g]));
+  const userByLabel = new Map((groups ?? []).map((g) => [String(g.label || '').toLowerCase(), g]));
+
+  for (const comp of payload.comps) {
+    if (comp.tier === 'X' && comp.sub_tier) {
+      comp.sub_tier = String(comp.sub_tier).toUpperCase();
+    } else if (comp.tier !== 'X') {
+      comp.sub_tier = null;
+    }
+    if (!comp.team_code && lk) {
+      comp.team_code = buildRiotTeamCode(
+        (comp.units ?? []).map((u) => u.id),
+        lk,
+        payload.set_id,
+      );
+    }
+    if (lk) enrichCompTraits(comp, lk);
+    if (!Array.isArray(comp.levels) || !comp.levels.length) {
+      comp.levels = buildLevelPlans({
+        styleKey: comp.style_key,
+        earlyUnits: comp.early_units,
+        finalUnits: comp.units,
+        flexByLevel: {},
+        swaps: [],
+      });
+    }
+    const uc =
+      userByKey.get(comp.id) ||
+      userByLabel.get(String(comp.title || '').toLowerCase()) ||
+      null;
+    comp.userStats = uc && comp.stats?.avg_place != null
+      ? { games: uc.games, avgPlace: uc.avgPlace, diff: comp.stats.avg_place - uc.avgPlace, groupKey: uc.key }
+      : uc
+        ? { games: uc.games, avgPlace: uc.avgPlace, diff: null, groupKey: uc.key }
+        : null;
+  }
+
+  return payload;
+}
+
+/** Converts MetaTFT clusters + comps_stats into unified `MetaPayload` (with `userStats` linkage). */
+export function normalizeDirectMetaTftComps(clusters, stats, lk, { setId, patch = null, groups = [] } = {}) {
+  const list = processMetaTierList(clusters, stats, groups);
+  const clusterByKey = new Map((clusters ?? []).map((c) => [c.key, c]));
+  const totalBoards = stats?.results?.find((r) => r.cluster === '')?.places?.[0] ?? 0;
+
+  const comps = list.map((item) => {
+    const cluster = clusterByKey.get(item.key);
+    const buildsByUnit = new Map((item.builds ?? []).map((b) => [b.unit, b.items ?? []]));
+    const units = sortCompUnits(
+      (item.units ?? []).map((uid) => {
+        const meta = unitInfo(lk, uid);
+        const items = (buildsByUnit.get(uid) ?? [])
+          .filter((id) => id && !isComponent(id))
+          .slice(0, 3)
+          .map((id) => {
+            const it = itemInfo(lk, id);
+            return { id, name: it.name, icon: it.icon };
+          });
+        return {
+          id: meta.apiName || uid,
+          name: meta.name,
+          cost: Math.max(1, meta.cost || 1),
+          icon: meta.icon,
+          stars: item.stars?.has(uid) ? 3 : 2,
+          board_index: null,
+          items,
+        };
+      }),
+    );
+
+    const rawTraits = [];
+    for (const [base, tier] of cluster?.traits ?? []) {
+      const trMeta = lookupTraitMeta(lk, base);
+      rawTraits.push({
+        id: trMeta?.apiName || base,
+        name: trMeta?.name || prettyId(base),
+        tier,
+        count: 0,
+        style: 0,
+        icon: sized(trMeta?.icon ?? `${CDN}/traits/${String(base).toLowerCase()}.png`, 32),
+      });
+    }
+
+    const style_raw = item.levelling || '';
+    const style_key = normalizeStyleKey(style_raw);
+    const comp = {
+      id: item.key,
+      title: item.label,
+      tier: item.tier,
+      sub_tier: null,
+      style_key,
+      style_raw,
+      difficulty: null,
+      traits: rawTraits,
+      units,
+      early_units: [],
+      levels: buildLevelPlans({ styleKey: style_key, earlyUnits: [], finalUnits: units }),
+      tips: [],
+      augments_tip: null,
+      carousel: [],
+      has_board: false,
+      stats: {
+        avg_place: item.avgPlace,
+        top4_rate: item.top4Rate,
+        win_rate: item.winRate,
+        pick_rate: item.pickRate,
+        games: item.games,
+      },
+      source: 'metatft',
+      team_code: buildRiotTeamCode(item.units, lk, setId),
+      userStats: item.userStats ? { ...item.userStats, groupKey: item.key } : null,
+    };
+    enrichCompTraits(comp, lk);
+    return comp;
+  });
+
+  return {
+    source: 'metatft',
+    requested_source: 'metatft',
+    fallback_used: false,
+    fallback_reason: null,
+    from_cache: false,
+    stale: false,
+    patch,
+    set_id: setId,
+    set_label: setLabel(setId),
+    updated_at: stats?.updated ? String(stats.updated) : null,
+    total_games: totalBoards ? Math.round(totalBoards / 8) : null,
+    adjusted: Boolean(stats?.filter_adjustment?.override_applied),
+    comps,
+  };
+}
+
+export function enrichAugmentsPayload(payload, lk) {
+  if (!payload || !Array.isArray(payload.augments)) return payload;
+  for (const aug of payload.augments) {
+    const meta = lk?.augments?.get(aug.id) ?? lk?.augmentsLower?.get(String(aug.id || '').toLowerCase());
+    if (meta) {
+      if (!aug.desc && meta.desc) aug.desc = meta.desc;
+      if (!aug.en_name && meta.enName) aug.en_name = meta.enName;
+      if ((!aug.stages || !aug.stages.length)) {
+        const stKeys = Object.keys(aug.stage_tiers ?? {}).filter((k) => k !== 'All');
+        aug.stages = stKeys.length ? stKeys.sort() : meta.rounds ?? [];
+      }
+      if ((!aug.associated_traits || !aug.associated_traits.length) && meta.associatedTraits?.length) {
+        aug.associated_traits = meta.associatedTraits;
+      }
+    } else if (!aug.stages) {
+      const stKeys = Object.keys(aug.stage_tiers ?? {}).filter((k) => k !== 'All');
+      aug.stages = stKeys.sort();
+    }
+  }
+  return payload;
+}
+
+export function normalizeDirectAugments(rawAcademyAugs, lk, comps = [], { setId = 'TFTSet19', patch = null } = {}) {
+  const lists = rawAcademyAugs?.augments_tierlists ?? [];
+  const setMatch = /^TFTSet(\d+)/.exec(setId || '');
+  const wantSet = setMatch ? Number(setMatch[1]) : null;
+  const activeSet =
+    wantSet && lists.some((t) => t.set === wantSet)
+      ? wantSet
+      : Math.max(...lists.map((t) => Number(t.set) || 0), 19);
+
+  const rarityMap = { 1: 'silver', 2: 'gold', 3: 'prismatic' };
+  const accMap = new Map();
+  let updatedAt = null;
+
+  for (const tl of lists) {
+    if (tl.set && tl.set !== activeSet) continue;
+    if (!updatedAt && tl.updated) updatedAt = tl.updated;
+    const rarity = rarityMap[tl.augmenttier] || 'gold';
+    const stage = ['2-1', '3-2', '4-2'].includes(String(tl.stage || '').trim()) ? String(tl.stage).trim() : 'All';
+    for (const [tierKey, rawVal] of Object.entries(tl.tier ?? {})) {
+      const tierNorm = tierKey.trim().toUpperCase();
+      if (!['S', 'A', 'B', 'C', 'D'].includes(tierNorm)) continue;
+      const ids = Array.isArray(rawVal) ? rawVal : typeof rawVal === 'string' ? rawVal.split(/\s+/) : [];
+      for (const id of ids.map((s) => String(s).trim()).filter(Boolean)) {
+        let entry = accMap.get(id);
+        if (!entry) {
+          entry = { id, rarity, overallTier: null, stageTiers: {} };
+          accMap.set(id, entry);
+        }
+        if (stage === 'All') entry.overallTier = tierNorm;
+        else entry.stageTiers[stage] = tierNorm;
+      }
+    }
+  }
+
+  const augments = [];
+  for (const [id, acc] of accMap) {
+    const meta = lk?.augments?.get(id) ?? lk?.augmentsLower?.get(id.toLowerCase());
+    const name = meta?.name || prettyId(id);
+    const en_name = meta?.enName || name;
+    const icon = meta?.icon || sized(`${CDN}/augments/${id.toLowerCase()}.png`, 48);
+    const desc = meta?.desc || '';
+    const associated_traits = meta?.associatedTraits ?? [];
+    const bestStageTier = Object.values(acc.stageTiers).sort((a, b) => (TIER_ORDER[a] ?? 9) - (TIER_ORDER[b] ?? 9))[0];
+    const tier = acc.overallTier || bestStageTier || 'B';
+    const stages = Object.keys(acc.stageTiers).length ? Object.keys(acc.stageTiers).sort() : meta?.rounds ?? [];
+
+    const traitSet = new Set(associated_traits.map((t) => String(t).toLowerCase()));
+    const best_comps = [];
+    const best_units = [];
+    const seenUnits = new Set();
+    if (traitSet.size > 0 && comps.length) {
+      const matched = comps.filter((c) => (c.traits ?? []).some((tr) => traitSet.has(String(tr.id || '').toLowerCase())));
+      matched.sort((a, b) => (TIER_ORDER[a.tier] ?? 9) - (TIER_ORDER[b.tier] ?? 9));
+      for (const c of matched.slice(0, 4)) {
+        best_comps.push({ id: c.id, title: c.title, tier: c.tier });
+        for (const u of (c.units ?? []).slice(0, 3)) {
+          if (best_units.length < 4 && !seenUnits.has(u.id)) {
+            seenUnits.add(u.id);
+            best_units.push({ id: u.id, name: u.name, cost: u.cost, icon: u.icon });
+          }
+        }
+      }
+    }
+
+    augments.push({
+      id,
+      name,
+      en_name,
+      icon,
+      rarity: acc.rarity,
+      tier,
+      stage_tiers: acc.stageTiers,
+      stages,
+      desc,
+      associated_traits,
+      tags: meta?.manualTags ?? [],
+      best_comps,
+      best_units,
+    });
+  }
+
+  augments.sort((a, b) => (TIER_ORDER[a.tier] ?? 9) - (TIER_ORDER[b.tier] ?? 9) || a.name.localeCompare(b.name));
+  return {
+    source: 'tftacademy',
+    patch,
+    set: `TFTSet${activeSet}`,
+    locale: 'vi_vn',
+    stale: false,
+    updated_at: updatedAt,
+    augments,
+  };
+}
+
+function classifyItemCategory(id, tags = [], hasRecipe = false) {
+  const low = String(id || '').toLowerCase();
+  const hasTag = (needle) => tags.some((tg) => String(tg).toLowerCase().includes(needle));
+  if (hasTag('emblem') || low.includes('emblem')) return 'emblem';
+  if (hasTag('radiant') || low.includes('radiant')) return 'radiant';
+  if (hasTag('artifact') || low.includes('artifact') || hasTag('ornn')) return 'artifact';
+  if (hasTag('support') || low.includes('support')) return 'support';
+  if (hasTag('craftable') || hasRecipe) return 'craftable';
+  return 'other';
+}
+
+export function normalizeDirectItems(rawItemsStats, lk, comps = [], { setId = 'TFTSet19', patch = null } = {}) {
+  const byItem = new Map();
+  for (const comp of comps ?? []) {
+    for (const u of comp.units ?? []) {
+      for (const it of u.items ?? []) {
+        const k = String(it.id || '').toLowerCase();
+        if (!k) continue;
+        if (!byItem.has(k)) byItem.set(k, []);
+        byItem.get(k).push({ comp, unit: u });
+      }
+    }
+  }
+
+  const items = [];
+  for (const row of rawItemsStats?.results ?? []) {
+    const id = row.itemName;
+    if (!id || isComponent(id)) continue;
+    const p = row.places ?? [];
+    if (p.length < 8) continue;
+    const games = p.slice(0, 8).reduce((s, n) => s + (n || 0), 0);
+    if (!games) continue;
+    const avg_place = p.slice(0, 8).reduce((s, n, i) => s + (n || 0) * (i + 1), 0) / games;
+    const top4_rate = (p[0] + p[1] + p[2] + p[3]) / games;
+    const win_rate = p[0] / games;
+    const meta = itemInfo(lk, id);
+    const recipe = (meta.composition ?? [])
+      .filter(Boolean)
+      .map((cid) => {
+        const cm = itemInfo(lk, cid);
+        return { id: cid, name: cm.name, icon: cm.icon };
+      });
+    const category = classifyItemCategory(id, meta.tags, recipe.length === 2);
+    const tier = META_TIERS.find((x) => avg_place <= x.max)?.tier ?? 'D';
+
+    const hits = byItem.get(id.toLowerCase()) ?? [];
+    const compMap = new Map();
+    const unitAgg = new Map();
+    for (const { comp, unit } of hits) {
+      if (!compMap.has(comp.id)) compMap.set(comp.id, { id: comp.id, title: comp.title, tier: comp.tier });
+      const prev = unitAgg.get(unit.id);
+      if (prev) prev.count++;
+      else unitAgg.set(unit.id, { id: unit.id, name: unit.name, cost: unit.cost, icon: unit.icon, count: 1 });
+    }
+    const best_comps = [...compMap.values()].sort((a, b) => (TIER_ORDER[a.tier] ?? 9) - (TIER_ORDER[b.tier] ?? 9)).slice(0, 4);
+    const best_units = [...unitAgg.values()].sort((a, b) => b.count - a.count || b.cost - a.cost).slice(0, 6);
+
+    items.push({
+      id,
+      name: meta.name,
+      en_name: meta.enName || meta.name,
+      icon: meta.icon,
+      category,
+      tier,
+      games,
+      avg_place,
+      top4_rate,
+      win_rate,
+      recipe,
+      best_units,
+      best_comps,
+    });
+  }
+
+  items.sort((a, b) => (TIER_ORDER[a.tier] ?? 9) - (TIER_ORDER[b.tier] ?? 9) || a.avg_place - b.avg_place);
+  return {
+    source: 'metatft',
+    patch: rawItemsStats?.resolved_patch || patch,
+    set: rawItemsStats?.tft_set || setId,
+    locale: 'vi_vn',
+    stale: false,
+    items,
+  };
+}
+
+export function filterComps(comps, searchQuery, tierFilter = 'all', styleFilter = 'all') {
+  const q = String(searchQuery || '').trim().toLowerCase();
+  return (comps ?? []).filter((c) => {
+    if (styleFilter === 'fast' && !(c.style_key === 'fast_8' || c.style_key === 'fast_9')) return false;
+    if (styleFilter === 'reroll' && !String(c.style_key || '').startsWith('reroll_')) return false;
+
+    if (q) {
+      const hay = [c.title, c.tier, c.style_raw, ...(c.units ?? []).map((u) => u.name), ...(c.traits ?? []).map((tr) => tr.name)]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+      if (tierFilter !== 'all' && tierFilter !== 'top') return c.tier === tierFilter;
+      return true;
+    }
+
+    if (tierFilter === 'top') return c.tier === 'S' || c.tier === 'A' || c.tier === 'B';
+    if (tierFilter === 'all') return true;
+    return c.tier === tierFilter;
+  });
+}
+
+const BASE_COMPONENT_ORDER = [
+  'bfsword',
+  'recurvebow',
+  'needlesslylargerod',
+  'tearofthegoddess',
+  'chainvest',
+  'negatroncloak',
+  'giantsbelt',
+  'sparringgloves',
+];
+
+function normComponentKey(idOrName) {
+  return String(idOrName || '')
+    .toLowerCase()
+    .replace(/^(tft|da)_item_/, '')
+    .replace(/^da_/, '')
+    .replace(/[^a-z]/g, '');
+}
+
+/** Dynamically extracts the 8 standard base components from `items` craftable recipes. */
+export function extractBaseComponents(items) {
+  const byId = new Map();
+  const freq = new Map();
+  for (const it of items ?? []) {
+    if (it.category !== 'craftable' || !Array.isArray(it.recipe) || it.recipe.length !== 2) continue;
+    for (const comp of it.recipe) {
+      if (!comp?.id) continue;
+      if (!byId.has(comp.id)) byId.set(comp.id, comp);
+      freq.set(comp.id, (freq.get(comp.id) || 0) + 1);
+    }
+  }
+  let list = [...byId.values()].filter((c) => (freq.get(c.id) || 0) >= 5);
+  if (list.length > 8) {
+    list.sort((a, b) => (freq.get(b.id) || 0) - (freq.get(a.id) || 0));
+    list = list.slice(0, 8);
+  }
+  const orderIdx = (c) => {
+    const k = normComponentKey(c.id);
+    const idx = BASE_COMPONENT_ORDER.findIndex((o) => k.includes(o));
+    return idx >= 0 ? idx : 99;
+  };
+  list.sort((a, b) => orderIdx(a) - orderIdx(b) || String(a.name).localeCompare(String(b.name)));
+  return list;
+}
+
+/** Builds an 8x8 lookup matrix for the Craftable Item Recipe Table. */
+export function buildItemCraftMatrix(items) {
+  const components = extractBaseComponents(items);
+  const compSet = new Set(components.map((c) => c.id));
+  const cells = new Map();
+  for (const it of items ?? []) {
+    if (it.category !== 'craftable' || !Array.isArray(it.recipe) || it.recipe.length !== 2) continue;
+    const [a, b] = it.recipe;
+    if (!a?.id || !b?.id || !compSet.has(a.id) || !compSet.has(b.id)) continue;
+    const pairKey = [a.id, b.id].sort().join('|');
+    if (!cells.has(pairKey)) cells.set(pairKey, it);
+  }
+  return { components, cells };
+}
+
+/** Computes craftable items from `heldCounts` and ranks top 5 S/A/B meta comps by matched BIS items. */
+export function computeItemSlamRecommendations(heldCounts, items, comps) {
+  const craftable = [];
+  for (const it of items ?? []) {
+    if (it.category !== 'craftable' || !Array.isArray(it.recipe) || it.recipe.length !== 2) continue;
+    const [r1, r2] = it.recipe;
+    if (!r1?.id || !r2?.id) continue;
+    const canCraft =
+      r1.id === r2.id
+        ? (heldCounts[r1.id] || 0) >= 2
+        : (heldCounts[r1.id] || 0) >= 1 && (heldCounts[r2.id] || 0) >= 1;
+    if (canCraft) craftable.push(it);
+  }
+  craftable.sort(
+    (a, b) =>
+      (TIER_ORDER[a.tier] ?? 5) - (TIER_ORDER[b.tier] ?? 5) ||
+      (a.avg_place ?? 9) - (b.avg_place ?? 9) ||
+      String(a.name).localeCompare(String(b.name)),
+  );
+
+  const craftableById = new Map();
+  const craftableByName = new Map();
+  for (const it of craftable) {
+    craftableById.set(String(it.id).toLowerCase(), it);
+    if (it.name) craftableByName.set(String(it.name).toLowerCase(), it);
+    if (it.en_name) craftableByName.set(String(it.en_name).toLowerCase(), it);
+  }
+
+  const matchingComps = [];
+  for (const comp of comps ?? []) {
+    if (!(comp.tier === 'S' || comp.tier === 'A' || comp.tier === 'B')) continue;
+    const matchedMap = new Map();
+    for (const u of comp.units ?? []) {
+      for (const ui of u.items ?? []) {
+        const hit =
+          craftableById.get(String(ui.id || '').toLowerCase()) ||
+          craftableByName.get(String(ui.name || '').toLowerCase());
+        if (hit && !matchedMap.has(hit.id)) matchedMap.set(hit.id, hit);
+      }
+    }
+    if (matchedMap.size > 0) {
+      matchingComps.push({ comp, matchedItems: [...matchedMap.values()], score: matchedMap.size });
+    }
+  }
+  matchingComps.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (TIER_ORDER[a.comp.tier] ?? 5) - (TIER_ORDER[b.comp.tier] ?? 5) ||
+      (a.comp.stats?.avg_place ?? 9) - (b.comp.stats?.avg_place ?? 9),
+  );
+  return { craftable, matchingComps: matchingComps.slice(0, 5) };
+}
+
+export function recommendAugmentsForComp(comp, augments, limit = 8) {
+  if (!comp || !augments?.length) return [];
+  const compTraitSet = new Set(
+    (comp.traits ?? []).flatMap((tr) => {
+      const id = String(tr.id || '').toLowerCase();
+      const short = id.split('_').pop() || id;
+      return [id, short];
+    }),
+  );
+
+  const scored = [];
+  for (const aug of augments) {
+    const tRank = TIER_ORDER[aug.tier] ?? 5;
+    if (tRank > 1) continue;
+    const directComp = (aug.best_comps ?? []).some((bc) => bc.id === comp.id);
+    const traitHit = (aug.associated_traits ?? []).some((tr) => {
+      const low = String(tr).toLowerCase();
+      const short = low.split('_').pop() || low;
+      return compTraitSet.has(low) || compTraitSet.has(short);
+    });
+    if (directComp || traitHit) {
+      scored.push({ aug, score: (directComp ? 0 : 10) + tRank });
+    }
+  }
+  scored.sort((a, b) => a.score - b.score || String(a.aug.name).localeCompare(String(b.aug.name)));
+  if (scored.length >= limit) return scored.slice(0, limit).map((s) => s.aug);
+
+  const pickedIds = new Set(scored.map((s) => s.aug.id));
+  const generics = augments.filter(
+    (a) => a.tier === 'S' && !pickedIds.has(a.id) && (!a.associated_traits || a.associated_traits.length === 0),
+  );
+  return [...scored.map((s) => s.aug), ...generics].slice(0, limit);
+}
+
+export function getPriorityItemsForComp(comp, limit = 5) {
+  if (!comp) return [];
+  if (Array.isArray(comp.carousel) && comp.carousel.length > 0) return comp.carousel.slice(0, limit);
+  const scored = new Map();
+  (comp.units ?? []).forEach((u, unitIdx) => {
+    const items = u?.items ?? [];
+    if (!items.length) return;
+    const isCarry = unitIdx === 0 || u.stars >= 3 || items.length >= 3;
+    const baseWeight = (isCarry ? 10 : 4) + (u.cost || 1) - unitIdx * 0.35;
+    items.forEach((it, itemIdx) => {
+      if (!it?.icon) return;
+      const key = String(it.id || it.name || it.icon).toLowerCase();
+      const prev = scored.get(key);
+      const pts = baseWeight + (3 - Math.min(itemIdx, 2));
+      if (prev) prev.score += pts * 0.65;
+      else scored.set(key, { item: it, score: pts });
+    });
+  });
+  return [...scored.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((e) => e.item);
+}
+
+export function sortTeamCodes(list) {
+  return [...(list ?? [])].sort((a, b) => {
+    const pinDiff = Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned));
+    if (pinDiff !== 0) return pinDiff;
+    return String(b.updated_at || '').localeCompare(String(a.updated_at || '')) || String(a.title || '').localeCompare(String(b.title || ''));
+  });
+}
+
+export function sortNotes(list) {
+  return [...(list ?? [])].sort((a, b) => {
+    const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+    if (pinDiff !== 0) return pinDiff;
+    return Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
+  });
 }

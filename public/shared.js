@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.4.3';
-import * as i18n from './i18n.js?v=1.4.3';
-import { icon } from './icons.js?v=1.4.3';
+import * as core from './core.js?v=1.4.4';
+import * as i18n from './i18n.js?v=1.4.4';
+import { icon } from './icons.js?v=1.4.4';
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -579,6 +579,374 @@ export async function fetchCurrentSet() {
 export const FAVORITES_KEY = 'k-tft:favorites';
 export const RECENT_SEARCHES_KEY = 'k-tft:recent-players';
 export const DENSITY_KEY = 'k-tft:density';
+export const UI_SCALE_KEY = 'k-tft:ui-scale';
+export const TEAM_CODES_KEY = 'k-tft:team-codes';
+export const NOTES_KEY = 'k-tft:notes';
+export const META_SOURCE_KEY = 'k-tft:meta-source';
+
+export const META_RANKS = {
+  all: '',
+  plat: 'PLATINUM,EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER',
+  diamond: 'DIAMOND,MASTER,GRANDMASTER,CHALLENGER',
+  master: 'MASTER,GRANDMASTER,CHALLENGER',
+};
+export const META_DAYS = ['1', '3', '7'];
+
+export function setupUiScaleToggle(containerId = 'ui-scale-switcher') {
+  let scale = 'normal';
+  try {
+    const saved = localStorage.getItem(UI_SCALE_KEY);
+    if (saved === 'compact' || saved === 'normal' || saved === 'large') scale = saved;
+  } catch {
+    /* storage unavailable */
+  }
+
+  const apply = (next) => {
+    scale = next === 'compact' || next === 'large' ? next : 'normal';
+    document.documentElement.dataset.uiScale = scale;
+    try {
+      localStorage.setItem(UI_SCALE_KEY, scale);
+    } catch {
+      /* storage unavailable */
+    }
+    updateUi();
+  };
+
+  const updateUi = () => {
+    const wrap = document.getElementById(containerId);
+    if (!wrap) return;
+    wrap.title = i18n.t('uiScaleLabel');
+    for (const btn of wrap.querySelectorAll('[data-ui-scale]')) {
+      const s = btn.dataset.uiScale;
+      const active = s === scale;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+      const key = s === 'compact' ? 'fontSizeCompact' : s === 'large' ? 'fontSizeLarge' : 'fontSizeNormal';
+      btn.title = i18n.t(key);
+    }
+  };
+
+  apply(scale);
+
+  const wrap = document.getElementById(containerId);
+  wrap?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ui-scale]');
+    if (!btn) return;
+    apply(btn.dataset.uiScale);
+  });
+
+  return { updateUi, getScale: () => scale, setScale: apply };
+}
+
+export function loadLocalTeamCodes() {
+  try {
+    const raw = localStorage.getItem(TEAM_CODES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? core.sortTeamCodes(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalTeamCodes(list) {
+  try {
+    localStorage.setItem(TEAM_CODES_KEY, JSON.stringify(core.sortTeamCodes(list)));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function loadLocalNotes() {
+  try {
+    const raw = localStorage.getItem(NOTES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? core.sortNotes(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalNotes(list) {
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(core.sortNotes(list)));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+async function fetchRemoteEndpoint(path, init = undefined, timeoutMs = REMOTE_TIMEOUT_MS) {
+  const remoteBase = getRemoteApiBase();
+  if (!remoteBase || Date.now() < remoteDownUntil) {
+    throw new Error('Remote API disabled or cooling down');
+  }
+  const res = await fetchWithTimeout(`${remoteBase}${path}`, timeoutMs, init);
+  if (res.status >= 500) {
+    if (res.status === 503 || res.status === 504 || res.status >= 520) {
+      remoteDownUntil = Date.now() + REMOTE_COOLDOWN_MS;
+    }
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const body = await parseApiResponse(res);
+  return tagResponseMeta(body, {
+    source: 'remote',
+    cache: res.headers.get('x-cache') || null,
+  });
+}
+
+let academyDirectCache = null;
+async function getDirectTftAcademyJson(forceRefresh = false, timeoutMs = 6000) {
+  const TTL = 10 * 60 * 1000;
+  if (!forceRefresh && academyDirectCache && Date.now() - academyDirectCache.at < TTL) {
+    return academyDirectCache.data;
+  }
+  const res = await fetchWithTimeout('https://tftacademy.com/api/tierlist/comps', timeoutMs);
+  if (!res.ok) throw new Error(`TFT Academy HTTP ${res.status}`);
+  const data = await res.json();
+  academyDirectCache = { at: Date.now(), data };
+  return data;
+}
+
+const metaPayloadCache = new Map();
+const augmentsCache = new Map();
+const itemsCache = new Map();
+
+async function loadMetaTftNormalized({ locale, rank = 'all', days = '3', refresh = false, groups = [] }) {
+  const patchInfoObj = await fetchPatch().catch(() => null);
+  const currentSet = await fetchCurrentSet();
+  const setId = currentSet || 'TFTSet19';
+  const patch = patchInfoObj?.patch ?? null;
+
+  if (!refresh && rank === 'all' && days === '3' && !isRemoteApiDisabled()) {
+    try {
+      const apiPayload = await fetchRemoteEndpoint(`/api/meta?source=metatft&locale=${encodeURIComponent(locale)}`);
+      if (apiPayload?.comps?.length) {
+        const setData = await getLookup(apiPayload.set_id || setId, locale).catch(() => null);
+        const lk = setData ? core.buildLookups(setData) : null;
+        return { ...core.enrichMetaPayload(apiPayload, lk, { groups }), via_api: true };
+      }
+    } catch {
+      /* fall through to MetaTFT cluster + stats */
+    }
+  }
+
+  const rankParam = META_RANKS[rank] ?? '';
+  const [setData, compsData, stats] = await Promise.all([
+    getLookup(setId, locale),
+    getComps(setId),
+    getCompsStats(rankParam, days),
+  ]);
+  const lk = core.buildLookups(setData);
+  const clusters = compsData ? core.buildClusters(compsData, lk) : [];
+  const viaApi = getResponseMeta(stats)?.source === 'remote' || getResponseMeta(compsData)?.source === 'remote';
+  return { ...core.normalizeDirectMetaTftComps(clusters, stats, lk, { setId, patch, groups }), via_api: viaApi };
+}
+
+async function loadTftAcademyNormalized({ locale, refresh = false, groups = [] }) {
+  const [patchInfoObj, currentSet] = await Promise.all([
+    fetchPatch().catch(() => null),
+    fetchCurrentSet().catch(() => null),
+  ]);
+  const patch = patchInfoObj?.patch ?? null;
+  const expectedSetNum = currentSet ? Number(/^TFTSet(\d+)/.exec(currentSet)?.[1]) || null : null;
+
+  // Opportunistically fetch raw TFT Academy JSON in parallel to enrich Lv 7/8/9 flex & maxCap swaps.
+  const rawAcademyPromise = getDirectTftAcademyJson(refresh, 4500).catch(() => null);
+
+  if (!isRemoteApiDisabled()) {
+    try {
+      const qs = `source=tftacademy&locale=${encodeURIComponent(locale)}${refresh ? '&refresh=1' : ''}`;
+      const apiPayload = await fetchRemoteEndpoint(`/api/meta?${qs}`);
+      if (apiPayload?.comps?.length) {
+        const targetSet = apiPayload.set_id || currentSet || 'TFTSet19';
+        const [setData, rawAcademyJson] = await Promise.all([
+          getLookup(targetSet, locale).catch(() => null),
+          rawAcademyPromise,
+        ]);
+        const lk = setData ? core.buildLookups(setData) : null;
+        return {
+          ...core.enrichMetaPayload(apiPayload, lk, { rawAcademyJson, groups }),
+          via_api: true,
+        };
+      }
+    } catch {
+      /* fall back to direct TFT Academy */
+    }
+  }
+
+  const rawAcademyJson = await rawAcademyPromise;
+  if (!rawAcademyJson?.guides?.length) {
+    throw new Error('TFT Academy unreachable');
+  }
+  const activeSetNum =
+    expectedSetNum && rawAcademyJson.guides.some((g) => g.set === expectedSetNum)
+      ? expectedSetNum
+      : Math.max(...rawAcademyJson.guides.map((g) => Number(g.set) || 0), 19);
+  const targetSet = `TFTSet${activeSetNum}`;
+  const setData = await getLookup(targetSet, locale).catch(() => ({}));
+  const lk = core.buildLookups(setData);
+  const direct = core.normalizeDirectTftAcademyComps(rawAcademyJson, lk, { expectedSetNum: activeSetNum, patch });
+  if (!direct?.comps?.length) throw new Error('TFT Academy returned no comps');
+  return { ...core.enrichMetaPayload(direct, lk, { groups }), via_api: false };
+}
+
+export async function getMetaComps({ source = 'tftacademy', locale = i18n.getMetaTftLocale(), rank = 'all', days = '3', refresh = false, groups = [] } = {}) {
+  const key = `${source}|${locale}|${source === 'metatft' ? `${rank}|${days}` : 'cur'}`;
+  if (!refresh && metaPayloadCache.has(key)) {
+    const cached = metaPayloadCache.get(key);
+    // Re-attach latest player groups without re-fetching network.
+    return core.enrichMetaPayload({ ...cached, comps: cached.comps.map((c) => ({ ...c })) }, null, { groups });
+  }
+
+  let payload = null;
+  try {
+    payload =
+      source === 'metatft'
+        ? await loadMetaTftNormalized({ locale, rank, days, refresh, groups })
+        : await loadTftAcademyNormalized({ locale, refresh, groups });
+  } catch (primaryErr) {
+    const other = source === 'metatft' ? 'tftacademy' : 'metatft';
+    payload =
+      other === 'metatft'
+        ? await loadMetaTftNormalized({ locale, rank, days, refresh, groups })
+        : await loadTftAcademyNormalized({ locale, refresh, groups });
+    payload.requested_source = source;
+    payload.fallback_used = true;
+    payload.fallback_reason = primaryErr?.message || String(primaryErr);
+  }
+  metaPayloadCache.set(key, payload);
+  return payload;
+}
+
+export async function getAugmentsData({ locale = i18n.getMetaTftLocale(), refresh = false, comps = [] } = {}) {
+  const key = locale;
+  if (!refresh && augmentsCache.has(key)) return augmentsCache.get(key);
+
+  if (!isRemoteApiDisabled()) {
+    try {
+      const qs = `locale=${encodeURIComponent(locale)}${refresh ? '&refresh=1' : ''}`;
+      const apiPayload = await fetchRemoteEndpoint(`/api/augments?${qs}`);
+      if (apiPayload?.augments?.length) {
+        const setId = apiPayload.set || apiPayload.set_id || (await fetchCurrentSet()) || 'TFTSet19';
+        const setData = await getLookup(setId, locale).catch(() => null);
+        const lk = setData ? core.buildLookups(setData) : null;
+        const enriched = { ...core.enrichAugmentsPayload(apiPayload, lk), set_id: setId, via_api: true };
+        augmentsCache.set(key, enriched);
+        return enriched;
+      }
+    } catch {
+      /* direct fallback */
+    }
+  }
+
+  const [patchObj, currentSet, rawRes] = await Promise.all([
+    fetchPatch().catch(() => null),
+    fetchCurrentSet().catch(() => null),
+    fetchWithTimeout('https://tftacademy.com/api/tierlist/augments', 8000),
+  ]);
+  if (!rawRes.ok) throw new Error(`TFT Academy Augments HTTP ${rawRes.status}`);
+  const rawAugs = await rawRes.json();
+  const setId = currentSet || 'TFTSet19';
+  const setData = await getLookup(setId, locale).catch(() => ({}));
+  const lk = core.buildLookups(setData);
+  const direct = {
+    ...core.normalizeDirectAugments(rawAugs, lk, comps, { setId, patch: patchObj?.patch ?? null }),
+    via_api: false,
+  };
+  augmentsCache.set(key, direct);
+  return direct;
+}
+
+export async function getItemsData({ locale = i18n.getMetaTftLocale(), refresh = false, comps = [] } = {}) {
+  const key = locale;
+  if (!refresh && itemsCache.has(key)) return itemsCache.get(key);
+
+  if (!isRemoteApiDisabled()) {
+    try {
+      const qs = `locale=${encodeURIComponent(locale)}${refresh ? '&refresh=1' : ''}`;
+      const apiPayload = await fetchRemoteEndpoint(`/api/items?${qs}`);
+      if (apiPayload?.items?.length) {
+        const enriched = { ...apiPayload, set_id: apiPayload.set || apiPayload.set_id || 'TFTSet19', via_api: true };
+        itemsCache.set(key, enriched);
+        return enriched;
+      }
+    } catch {
+      /* direct fallback */
+    }
+  }
+
+  const itemsUrl =
+    'https://api-hc.metatft.com/tft-stat-api/items?queue=1100&patch=current&days=2&rank=CHALLENGER,DIAMOND,GRANDMASTER,MASTER&permit_filter_adjustment=true';
+  const [patchObj, currentSet, rawRes] = await Promise.all([
+    fetchPatch().catch(() => null),
+    fetchCurrentSet().catch(() => null),
+    fetchWithTimeout(itemsUrl, 10000),
+  ]);
+  if (!rawRes.ok) throw new Error(`MetaTFT Items HTTP ${rawRes.status}`);
+  const rawItems = await rawRes.json();
+  const setId = rawItems?.tft_set || currentSet || 'TFTSet19';
+  const setData = await getLookup(setId, locale).catch(() => ({}));
+  const lk = core.buildLookups(setData);
+  const direct = {
+    ...core.normalizeDirectItems(rawItems, lk, comps, { setId, patch: patchObj?.patch ?? null }),
+    via_api: false,
+  };
+  itemsCache.set(key, direct);
+  return direct;
+}
+
+export async function fetchTeamCodesList() {
+  try {
+    const data = await fetchRemoteEndpoint('/api/team-codes', undefined, REMOTE_PLAYERS_TIMEOUT_MS);
+    const rawList = Array.isArray(data) ? data : data?.team_codes ?? data?.items ?? data?.data ?? [];
+    const teamCodes = core.sortTeamCodes(rawList);
+    saveLocalTeamCodes(teamCodes);
+    return { viaApi: true, teamCodes };
+  } catch {
+    return { viaApi: false, teamCodes: loadLocalTeamCodes() };
+  }
+}
+
+export async function upsertTeamCodeItem(payload) {
+  try {
+    const data = await fetchRemoteEndpoint(
+      '/api/team-codes',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      REMOTE_PLAYERS_TIMEOUT_MS,
+    );
+    const teamCode = data?.team_code ?? data?.item ?? data?.data ?? data;
+    return { viaApi: true, teamCode };
+  } catch {
+    const localItem = {
+      id: payload.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      title: payload.title,
+      code: payload.code,
+      tft_set: payload.tft_set || '',
+      notes: payload.notes || '',
+      is_pinned: Boolean(payload.is_pinned),
+      updated_at: Math.floor(Date.now() / 1000),
+    };
+    return { viaApi: false, teamCode: localItem };
+  }
+}
+
+export async function deleteTeamCodeItem(id) {
+  try {
+    await fetchRemoteEndpoint(
+      `/api/team-codes/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      REMOTE_PLAYERS_TIMEOUT_MS,
+    );
+    return { viaApi: true };
+  } catch {
+    return { viaApi: false };
+  }
+}
 
 export function setupDensityToggle(btnId = 'density-toggle') {
   let density = 'comfortable';

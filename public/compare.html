@@ -11,14 +11,20 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
 
-  <link rel="stylesheet" href="style.css?v=1.4.3">
+  <link rel="stylesheet" href="style.css?v=1.4.4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar cmp-topbar">
     <div class="cmp-topbar-head">
-      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.3</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
+      <a class="brand cmp-brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.4.4</span><span class="brand-sub" data-i18n="cmpBrandSub">so sánh kỳ thủ</span></a>
       <div class="topbar-right">
+        <div class="ui-scale-switcher" id="ui-scale-switcher" role="group" aria-label="Cỡ chữ giao diện" data-i18n-aria="uiScaleLabel" data-i18n-title="uiScaleLabel">
+          <span class="scale-ico" data-icon="fontSize"></span>
+          <button type="button" class="ui-scale-btn" data-ui-scale="compact" data-i18n="fontSizeShortCompact">100%</button>
+          <button type="button" class="ui-scale-btn active" data-ui-scale="normal" data-i18n="fontSizeShortNormal">110%</button>
+          <button type="button" class="ui-scale-btn" data-ui-scale="large" data-i18n="fontSizeShortLarge">124%</button>
+        </div>
         <button type="button" id="density-toggle" class="density-btn" aria-pressed="false" title="Chuyển chế độ hiển thị Gọn / Thoáng" data-i18n-title="densityToggleTitle">
           <span class="btn-icon" data-icon="density"></span>
           <span class="density-label" data-i18n="densityComfortable">Thoáng</span>
@@ -179,7 +185,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="compare.js?v=1.4.3"></script>
+  <script type="module" src="compare.js?v=1.4.4"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

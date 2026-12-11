@@ -15,6 +15,7 @@ const SHELL = [
   'core.js',
   'i18n.js',
   'icons.js',
+  'meta-tools.js',
   'shared.js',
   'pwa.js',
   'style.css',

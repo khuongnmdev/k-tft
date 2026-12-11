@@ -328,6 +328,64 @@ const RAW_ICONS = {
     <path d="M12 3.2 14 9.5 20.3 11.5 14 13.5 12 19.8 10 13.5 3.7 11.5 10 9.5z" fill="currentColor" fill-opacity="0.18"/>
     <path d="M18.5 4.2v2.6M17.2 5.5h2.6" stroke-width="1.5"/>
   `,
+
+  // ---------- Meta Bento, Augments, Team Codes, Tables & Notes ----------
+  pin: `
+    <path d="M9 4.5h6l-1 5.5 2.5 2.5v1.5H7.5v-1.5L10 10z" fill="currentColor" fill-opacity="0.16"/>
+    <path d="M12 14v6"/>
+  `,
+  pinFilled: `
+    <path d="M9 4.5h6l-1 5.5 2.5 2.5v1.5H7.5v-1.5L10 10z" fill="currentColor"/>
+    <path d="M12 14v6"/>
+  `,
+  eye: `
+    <path d="M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z" fill="currentColor" fill-opacity="0.12"/>
+    <circle cx="12" cy="12" r="2.7" fill="currentColor" fill-opacity="0.22"/>
+  `,
+  tips: `
+    <path d="M9.5 17.5h5M10 20h4"/>
+    <path d="M12 3.8a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.3 2.2h4.8c.1-.8.6-1.6 1.3-2.2A6 6 0 0 0 12 3.8z" fill="currentColor" fill-opacity="0.15"/>
+  `,
+  board: `
+    <path d="M4.5 7.5 8 5.5l3.5 2v4L8 13.5l-3.5-2z" fill="currentColor" fill-opacity="0.16"/>
+    <path d="M12.5 7.5 16 5.5l3.5 2v4L16 13.5l-3.5-2z" fill="currentColor" fill-opacity="0.12"/>
+    <path d="M8.5 13.5 12 11.5l3.5 2v4L12 19.5l-3.5-2z" fill="currentColor" fill-opacity="0.2"/>
+  `,
+  bookmark: `
+    <path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v14l-7-4-7 4V6a1.5 1.5 0 0 1 1.5-1.5z" fill="currentColor" fill-opacity="0.16"/>
+  `,
+  edit: `
+    <path d="M12 20h9"/>
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" fill="currentColor" fill-opacity="0.14"/>
+  `,
+  trash: `
+    <path d="M4 7h16"/>
+    <path d="M9 7V4.5h6V7"/>
+    <path d="M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7" fill="currentColor" fill-opacity="0.12"/>
+  `,
+  exportBox: `
+    <path d="M14 4.5h5.5V10"/>
+    <path d="M10.5 13.5 19.5 4.5"/>
+    <path d="M18.5 13.5v4a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2h4" fill="currentColor" fill-opacity="0.1"/>
+  `,
+  table: `
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" fill="currentColor" fill-opacity="0.12"/>
+    <path d="M3.5 9.5h17"/>
+    <path d="M3.5 14.5h17"/>
+    <path d="M9.5 9.5v10"/>
+  `,
+  notes: `
+    <path d="M6.5 3.5h8.5l3.5 3.5v13a1.5 1.5 0 0 1-1.5 1.5h-10.5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z" fill="currentColor" fill-opacity="0.14"/>
+    <path d="M14.5 3.5v4h4"/>
+    <path d="M8.5 11.5h7"/>
+    <path d="M8.5 15.5h5"/>
+  `,
+  fontSize: `
+    <path d="M4 18 8.5 6 13 18"/>
+    <path d="M5.5 14h6"/>
+    <path d="M15.5 18v-8"/>
+    <path d="M13 12.5 15.5 10l2.5 2.5"/>
+  `,
 };
 
 /**

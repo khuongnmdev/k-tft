@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.4.3';
-import * as i18n from './i18n.js?v=1.4.3';
+import * as core from './core.js?v=1.4.4';
+import * as i18n from './i18n.js?v=1.4.4';
 import {
   esc,
   pct,
@@ -12,9 +12,7 @@ import {
   syncServerFavorite,
   getLookup,
   getComps,
-  getCompsStats,
   profileQuery,
-  fetchPatch,
   fetchCurrentSet,
   currentSeasonRanked,
   syncCachedPlayer,
@@ -23,6 +21,7 @@ import {
   hydrateIcons,
   setupMobileAutoHideHeader,
   setupDensityToggle,
+  setupUiScaleToggle,
   setupInputClear,
   subscribeProfileSync,
   broadcastProfileUpdate,
@@ -31,7 +30,8 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.3';
+} from './shared.js?v=1.4.4';
+import { initMetaTools } from './meta-tools.js?v=1.4.4';
 
 const t = i18n.t;
 
@@ -72,20 +72,19 @@ const state = {
   loading: false,
   pendingPatch: null, // from a shared URL, applied by the next load
   pendingTeam: null,
-  activeTab: 'profile', // 'profile' | 'meta'
-  metaRank: 'plat', // key of META_RANKS
-  metaDays: '3',
-  meta: null, // latest-patch tier list data: { key, set, patch, lk, clusters, stats }
+  activeTab: 'profile', // 'profile' | 'meta' | 'augments' | 'items' | 'team-codes' | 'tables' | 'notes'
 };
 
-// Rank filters for the meta tier list, as MetaTFT's comma lists of tiers.
-const META_RANKS = {
-  all: '',
-  plat: 'PLATINUM,EMERALD,DIAMOND,MASTER,GRANDMASTER,CHALLENGER',
-  diamond: 'DIAMOND,MASTER,GRANDMASTER,CHALLENGER',
-  master: 'MASTER,GRANDMASTER,CHALLENGER',
+const WORKSPACE_TABS = ['profile', 'meta', 'augments', 'items', 'team-codes', 'tables', 'notes'];
+const TOOL_SECTIONS = {
+  meta: 'meta-section',
+  augments: 'augments-section',
+  items: 'items-section',
+  'team-codes': 'team-codes-section',
+  tables: 'tables-section',
+  notes: 'notes-section',
 };
-const META_DAYS = ['1', '3', '7'];
+let metaTools = null;
 
 const charts = {};
 const matchDetailsCache = new Map();
@@ -198,9 +197,13 @@ function applyTranslations() {
   const patchAll = $('patch').querySelector('option[value="all"]');
   if (patchAll) patchAll.textContent = t('patchAll');
 
-  for (const opt of $('meta-days').options) {
-    opt.textContent = t('metaDaysOpt', { n: opt.value });
+  const metaDaysEl = $('meta-days');
+  if (metaDaysEl) {
+    for (const opt of metaDaysEl.options) {
+      opt.textContent = t('metaDaysOpt', { n: opt.value });
+    }
   }
+  metaTools?.syncTranslations();
 }
 
 // ---------- loading ----------
@@ -402,8 +405,9 @@ function syncUrl() {
   put('lang', i18n.getLang(), team ? null : i18n.DEFAULT_LANG);
   put('team', team, null);
   put('tab', state.activeTab, 'profile');
-  put('mr', state.metaRank, 'plat');
-  put('md', state.metaDays, '3');
+  const ms = metaTools?.getMetaState();
+  put('mr', ms?.rank ?? 'plat', 'plat');
+  put('md', ms?.days ?? '3', '3');
   history.replaceState(null, '', url);
 }
 
@@ -641,11 +645,13 @@ function filtered() {
 // ---------- render ----------
 
 function switchTab(tab) {
-  state.activeTab = tab;
-  $('tab-profile')?.classList.toggle('active', tab === 'profile');
-  $('tab-meta')?.classList.toggle('active', tab === 'meta');
+  const nextTab = WORKSPACE_TABS.includes(tab) ? tab : 'profile';
+  state.activeTab = nextTab;
+  for (const tb of WORKSPACE_TABS) {
+    $(`tab-${tb}`)?.classList.toggle('active', tb === nextTab);
+  }
 
-  const isProfile = tab === 'profile';
+  const isProfile = nextTab === 'profile';
   const hasData = state.all.length > 0;
   const hasSeasonHistory = core.extractSeasonHistory(state.profile, state.set).length > 0;
 
@@ -658,9 +664,12 @@ function switchTab(tab) {
   $('mastery-section').hidden = !isProfile || !hasData;
   $('matches-section').hidden = !isProfile || !hasData;
 
-  // The tier list is for the live patch and needs no player, so it shows even when no profile loaded.
-  $('meta-section').hidden = isProfile;
-  if (tab === 'meta') loadMeta();
+  for (const [tb, secId] of Object.entries(TOOL_SECTIONS)) {
+    const el = $(secId);
+    if (el) el.hidden = nextTab !== tb;
+  }
+
+  if (!isProfile) metaTools?.onTabActivated(nextTab);
   syncUrl();
 }
 
@@ -699,7 +708,7 @@ function render() {
   renderSelectionViews(matches, groups);
   renderSeasonRankChart();
   renderMastery(matches);
-  renderMetaTierList();
+  metaTools?.refreshPlayerOverlayStats();
   switchTab(state.activeTab || 'profile');
 }
 
@@ -960,129 +969,7 @@ function renderMastery(matches) {
   }
 }
 
-// ---------- Meta Tier List ----------
-
-// Loads the live patch's comps and placement stats for the current filters; renders when they arrive.
-async function loadMeta() {
-  const key = `${state.metaRank}|${state.metaDays}`;
-  if (state.meta?.key === key) {
-    renderMetaTierList();
-    return;
-  }
-  const statusEl = $('meta-status');
-  statusEl.hidden = false;
-  statusEl.classList.remove('error');
-  statusEl.textContent = t('metaLoading');
-  try {
-    const [patch, set] = await Promise.all([fetchPatch(), detectCurrentSet()]);
-    if (!set) throw new Error(t('determiningSeasonError'));
-    const [setData, comps, stats] = await Promise.all([
-      getLookup(set, i18n.getMetaTftLocale()),
-      getComps(set),
-      getCompsStats(META_RANKS[state.metaRank], state.metaDays),
-    ]);
-    // A newer filter choice may have started its own load meanwhile; that one renders.
-    if (key !== `${state.metaRank}|${state.metaDays}`) return;
-    const lk = core.buildLookups(setData);
-    state.meta = { key, set, patch: patch?.patch ?? null, lk, clusters: comps ? core.buildClusters(comps, lk) : [], stats };
-    statusEl.hidden = true;
-    renderMetaTierList();
-  } catch (err) {
-    console.error(err);
-    statusEl.classList.add('error');
-    statusEl.textContent = t('loadError', { msg: err.message });
-  }
-}
-
-function levellingLabel(s) {
-  if (!s) return '';
-  const fast = /^Fast (\d+)$/i.exec(s);
-  if (fast) return t('metaLvlFast', { n: fast[1] });
-  const reroll = /^lvl (\d+)$/i.exec(s);
-  if (reroll) return t('metaLvlReroll', { n: reroll[1] });
-  return /^standard$/i.test(s) ? t('metaLvlStandard') : s;
-}
-
-function metaUnitsHtml(item, lk) {
-  const itemsByUnit = new Map(item.builds.map((b) => [b.unit, b.items]));
-  return item.units
-    .map((id) => ({ id, ...core.unitInfo(lk, id) }))
-    .sort((a, b) => a.cost - b.cost)
-    .map((u) => {
-      const items = itemsByUnit.get(u.id) ?? [];
-      return `
-        <div class="meta-unit" title="${esc(u.name)}">
-          ${item.stars.has(u.id) ? `<span class="meta-stars" title="${esc(t('metaThreeStar'))}">★★★</span>` : ''}
-          <div class="unit c${u.cost}"><img src="${esc(u.icon)}" alt="${esc(u.name)}" loading="lazy"></div>
-          ${
-            items.length
-              ? `<div class="meta-items">${items
-                  .map((id) => core.itemInfo(lk, id))
-                  .map((it) => `<img src="${esc(it.icon)}" title="${esc(it.name)}" alt="${esc(it.name)}" loading="lazy">`)
-                  .join('')}</div>`
-              : ''
-          }
-        </div>`;
-    })
-    .join('');
-}
-
-function metaCompHtml(item, lk) {
-  const u = item.userStats;
-  const youHtml = u
-    ? `<div class="meta-you">${t('metaYouLabel')}: ${t('metaYouPlayed', { games: u.games, avg: u.avgPlace.toFixed(2) })} ${
-        u.diff >= 0
-          ? `<span class="pos">${t('metaBetter', { diff: u.diff.toFixed(2) })}</span>`
-          : `<span class="neg">${t('metaWorse', { diff: u.diff.toFixed(2) })}</span>`
-      }</div>`
-    : '';
-  const lvl = levellingLabel(item.levelling);
-  return `
-    <div class="meta-comp${u ? ' clickable' : ''}" data-meta-key="${esc(item.key)}">
-      <div class="meta-comp-main">
-        <div class="meta-comp-name">${esc(item.label)}${lvl ? `<span class="meta-lvl">${esc(lvl)}</span>` : ''}</div>
-        <div class="meta-units">${metaUnitsHtml(item, lk)}</div>
-        ${youHtml}
-      </div>
-      <div class="meta-comp-stats">
-        <div><span class="k">${t('thAvgPlace')}</span><span class="v meta-avg">${num(item.avgPlace)}</span></div>
-        <div><span class="k">${t('thTop4')}</span><span class="v">${pct(item.top4Rate)}</span></div>
-        <div><span class="k">${t('thTop1')}</span><span class="v">${pct(item.winRate)}</span></div>
-        <div><span class="k">${t('metaPickRate')}</span><span class="v">${item.pickRate == null ? '—' : `${(item.pickRate * 100).toFixed(1)}%`}</span></div>
-      </div>
-    </div>`;
-}
-
-// Draws the loaded tier list; the player's own stats per comp come from the profile view's groups.
-function renderMetaTierList() {
-  const m = state.meta;
-  if (!m) return;
-  $('meta-tier-heading').textContent = t('metaTierHeading', { season: core.setLabel(m.set) });
-  const totalBoards = m.stats?.results?.find((r) => r.cluster === '')?.places?.[0] ?? 0;
-  const info = t('metaPatchInfo', {
-    patch: m.patch ?? '—',
-    games: Math.round(totalBoards / 8).toLocaleString(i18n.getLang() === 'vi' ? 'vi-VN' : 'en-US'),
-    time: m.stats?.updated ? fmtDate(m.stats.updated) : '—',
-  });
-  $('meta-patch-info').textContent = m.stats?.filter_adjustment?.override_applied ? `${info} · ${t('metaAdjusted')}` : info;
-
-  // Player comps only line up with the meta when they were grouped by the same live-patch clusters.
-  const groups = state.set === m.set && effectiveMode() === 'cluster' ? core.aggregate(filtered()) : [];
-  const list = core.processMetaTierList(m.clusters, m.stats, groups);
-  if (!list.length) {
-    $('meta-tiers').innerHTML = `<p class="muted">${t('noCompsMatched')}</p>`;
-    return;
-  }
-  $('meta-tiers').innerHTML = core.META_TIERS.map(({ tier }) => {
-    const comps = list.filter((x) => x.tier === tier);
-    if (!comps.length) return '';
-    return `
-      <div class="meta-tier meta-tier-${tier}">
-        <div class="meta-tier-letter">${tier}</div>
-        <div class="meta-tier-comps">${comps.map((x) => metaCompHtml(x, m.lk)).join('')}</div>
-      </div>`;
-  }).join('');
-}
+// ---------- Meta Tier List & Workspace Tools (see meta-tools.js) ----------
 
 function placesHtml(ms) {
   return [...ms]
@@ -2650,30 +2537,9 @@ function fitText(ctx, text, maxWidth) {
 // ---------- Tabs & Favorites Setup ----------
 
 function setupTabs() {
-  $('tab-profile')?.addEventListener('click', () => switchTab('profile'));
-  $('tab-meta')?.addEventListener('click', () => switchTab('meta'));
-
-  // Only comps the player has played are clickable: they open that comp in the profile view.
-  $('meta-tiers')?.addEventListener('click', (e) => {
-    const key = e.target.closest('.meta-comp.clickable')?.dataset.metaKey;
-    if (!key) return;
-    state.selected = key;
-    switchTab('profile');
-    const matches = filtered();
-    renderSelectionViews(matches, core.aggregate(matches));
-    syncUrl();
-  });
-
-  $('meta-rank').addEventListener('change', (e) => {
-    state.metaRank = e.target.value;
-    loadMeta();
-    syncUrl();
-  });
-  $('meta-days').addEventListener('change', (e) => {
-    state.metaDays = e.target.value;
-    loadMeta();
-    syncUrl();
-  });
+  for (const tb of WORKSPACE_TABS) {
+    $(`tab-${tb}`)?.addEventListener('click', () => switchTab(tb));
+  }
 }
 
 function goHome({ pushHistory = true } = {}) {
@@ -2787,9 +2653,25 @@ function init() {
   setupCompareModal();
   setupShareModal();
 
-  // Language dropdown & density toggle
+  // Language dropdown, UI scale & density toggle
+  const uiScaleUi = setupUiScaleToggle();
   const densityUi = setupDensityToggle();
   const langUi = setupLanguageDropdown();
+  metaTools = initMetaTools({
+    onJumpToProfileComp(key) {
+      if (!key) return;
+      state.selected = key;
+      switchTab('profile');
+      const matches = filtered();
+      renderSelectionViews(matches, core.aggregate(matches));
+      syncUrl();
+    },
+    getPlayerContext() {
+      if (!state.set || !state.all.length || effectiveMode() !== 'cluster') return { set: null, groups: [] };
+      return { set: state.set, groups: core.aggregate(filtered()) };
+    },
+    onUrlSync: syncUrl,
+  });
   $('lang-select').value = i18n.getLang();
   $('lang-select').addEventListener('change', async (e) => {
     const newLang = e.target.value;
@@ -2797,6 +2679,7 @@ function init() {
     langUi?.updateUi(newLang);
     applyTranslations();
     densityUi.updateUi();
+    uiScaleUi.updateUi();
     hydrateIcons();
     setupMobileAutoHideHeader();
 
@@ -2812,13 +2695,14 @@ function init() {
         console.warn('Reloading localized lookups error:', err);
       }
     }
-    state.meta = null; // its unit and comp names are localized too
+    metaTools?.onLangChanged();
     renderSeasonOptions();
     render();
   });
 
   applyTranslations();
   densityUi.updateUi();
+  uiScaleUi.updateUi();
   hydrateIcons();
   setupMobileAutoHideHeader();
 
@@ -2992,14 +2876,12 @@ function init() {
   if (/^\d+$/.test(params.get('min') ?? '')) state.minGames = Number(params.get('min'));
   state.pendingPatch = params.get('p');
   state.pendingTeam = params.get('team');
-  if (Object.hasOwn(META_RANKS, params.get('mr') ?? '')) state.metaRank = params.get('mr');
-  if (META_DAYS.includes(params.get('md'))) state.metaDays = params.get('md');
+  metaTools?.applyUrlParams(params);
   $('group-mode').value = state.groupMode;
   $('queue').value = state.queue;
   $('min-games').value = String(state.minGames);
-  $('meta-rank').value = state.metaRank;
-  $('meta-days').value = state.metaDays;
-  if (params.get('tab') === 'meta') switchTab('meta');
+  const startTab = params.get('tab');
+  if (WORKSPACE_TABS.includes(startTab)) switchTab(startTab);
   const startSet = /^TFTSet\d+(_\d+)?$/.test(params.get('s') ?? '') ? params.get('s') : null;
 
   let start = params.get('id') ? { region: params.get('r') || 'vn', id: params.get('id') } : null;
