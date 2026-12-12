@@ -1,309 +1,1086 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>k-tft Overlay · Tải ứng dụng TFT Overlay cho Windows</title>
-  <meta name="description" content="Tải k-tft Overlay (Rust + Tauri v2) cho Windows: xem đội hình meta TFT Academy & MetaTFT, quét shop, ghim mini mode, xuyên chuột click-through, an toàn với Riot Vanguard.">
-  <meta name="theme-color" content="#121211">
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>K-TFT Overlay · Tải ứng dụng TFT Overlay cho Windows · K-Apps</title>
+  <meta name="description" content="Tải K-TFT Overlay (Rust + Tauri v2) cho Windows: đội hình meta TFT Academy & MetaTFT, bậc X có điều kiện, tự quét 5 ô Shop & 3 thẻ Lõi bằng Windows OCR, xuyên chuột, tự cập nhật và an toàn 100% với Riot Vanguard." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f6f4fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0814" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kapps.theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <style>
+    /* ========================================================================
+       K-Apps Design System v1.0.0 (--ka-* tokens + ka-* components)
+       Source: k-apps-design/dist/web/k-apps-tokens.css & k-apps-components.css
+       ======================================================================== */
     :root {
-      color-scheme: dark;
-      --bg: #121211;
-      --surface-1: #1a1a19;
-      --surface-2: #232321;
-      --border: #2e2e2b;
-      --border-strong: #3e3e3a;
-      --text-primary: #f0efec;
-      --text-secondary: #c3c2b7;
-      --text-muted: #8e8d86;
-      --accent: #4e9af1;
-      --win: #38c996;
-      --gold: #e9b949;
-      --radius: 12px;
+      color-scheme: light dark;
+      --ka-bg: #f6f4fa;
+      --ka-bg-alt: #f1eef7;
+      --ka-surface: #ffffff;
+      --ka-surface-alt: #fbfafd;
+      --ka-field: #eeeaf4;
+      --ka-bubble: #e9e5f0;
+      --ka-tint: #ede5fa;
+      --ka-primary: #6c22d5;
+      --ka-primary-deep: #4a148c;
+      --ka-brand-end: #7a36e0;
+      --ka-on-brand: #ffffff;
+      --ka-accent: #6c22d5;
+      --ka-on-accent: #ffffff;
+      --ka-text: #1a1625;
+      --ka-text-2: #4a4459;
+      --ka-text-3: #5a546a;
+      --ka-text-4: #655f75;
+      --ka-hairline: rgba(26, 22, 37, 0.12);
+      --ka-outline: rgba(26, 22, 37, 0.16);
+      --ka-success: #166b3c;
+      --ka-status-running: #00695c;
+      --ka-k-purple: #6c22d5;
+      --ka-k-orange: #ff8a1f;
+      --ka-k-blue: #2e9bea;
+      --ka-k-magenta: #d81b8c;
+      --ka-k-cyan: #14eff2;
+      --ka-chip-blue-bg: #e2f1fc;
+      --ka-chip-blue-fg: #1a6aa8;
+      --ka-chip-magenta-bg: #fadfef;
+      --ka-chip-magenta-fg: #a3146a;
+      --ka-chip-orange-bg: #ffefe0;
+      --ka-chip-orange-fg: #9a4d00;
+      --ka-chip-green-bg: #dcfce7;
+      --ka-chip-green-fg: #166b3c;
+      --ka-shadow-1: 0 1px 2px rgba(40, 20, 80, 0.06), 0 12px 32px -12px rgba(60, 20, 120, 0.22);
+      --ka-shadow-2: 0 2px 6px rgba(40, 20, 80, 0.08), 0 30px 60px -24px rgba(60, 20, 120, 0.35);
+      --ka-shadow-brand: 0 10px 24px -10px rgba(108, 34, 213, 0.7);
+      --ka-space-1: 4px;
+      --ka-space-2: 8px;
+      --ka-space-3: 12px;
+      --ka-space-4: 16px;
+      --ka-space-5: 20px;
+      --ka-space-6: 24px;
+      --ka-space-8: 32px;
+      --ka-space-10: 40px;
+      --ka-radius-sm: 12px;
+      --ka-radius-md: 16px;
+      --ka-radius-lg: 20px;
+      --ka-radius-card: 22px;
+      --ka-radius-pill: 999px;
+      --ka-button-h: 48px;
+      --ka-header-h: 60px;
+      --ka-icon-chip: 40px;
+      --ka-content-max: 1120px;
+      --ka-font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      --ka-font-mono: ui-monospace, "Cascadia Mono", Consolas, "Roboto Mono", monospace;
+
+      --blob-a: rgb(143 76 255 / 26%);
+      --blob-b: rgb(255 138 31 / 18%);
+      --blob-c: rgb(46 155 234 / 18%);
     }
-    * { box-sizing: border-box; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) {
+        --ka-bg: #0b0814;
+        --ka-bg-alt: #0f0c1b;
+        --ka-surface: #1c162e;
+        --ka-surface-alt: #1c1929;
+        --ka-field: #12101a;
+        --ka-bubble: #262335;
+        --ka-tint: #382b53;
+        --ka-accent: #b58cfd;
+        --ka-on-accent: #2a0a5e;
+        --ka-text: #ffffff;
+        --ka-text-2: rgba(255, 255, 255, 0.72);
+        --ka-text-3: rgba(255, 255, 255, 0.54);
+        --ka-text-4: rgba(255, 255, 255, 0.48);
+        --ka-hairline: rgba(255, 255, 255, 0.1);
+        --ka-outline: rgba(255, 255, 255, 0.16);
+        --ka-success: #4ade80;
+        --ka-status-running: #50e3c2;
+        --ka-chip-blue-bg: #1f2e50;
+        --ka-chip-blue-fg: #7cc4f5;
+        --ka-chip-magenta-bg: #3e173f;
+        --ka-chip-magenta-fg: #ff7cc6;
+        --ka-chip-orange-bg: #452b2b;
+        --ka-chip-orange-fg: #ffb066;
+        --ka-chip-green-bg: #143628;
+        --ka-chip-green-fg: #4ade80;
+        --ka-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+        --ka-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 34px 70px -26px rgba(0, 0, 0, 0.85);
+        --blob-a: rgb(108 34 213 / 42%);
+        --blob-b: rgb(216 27 140 / 20%);
+        --blob-c: rgb(46 155 234 / 18%);
+      }
+    }
+
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --ka-bg: #0b0814;
+      --ka-bg-alt: #0f0c1b;
+      --ka-surface: #1c162e;
+      --ka-surface-alt: #1c1929;
+      --ka-field: #12101a;
+      --ka-bubble: #262335;
+      --ka-tint: #382b53;
+      --ka-accent: #b58cfd;
+      --ka-on-accent: #2a0a5e;
+      --ka-text: #ffffff;
+      --ka-text-2: rgba(255, 255, 255, 0.72);
+      --ka-text-3: rgba(255, 255, 255, 0.54);
+      --ka-text-4: rgba(255, 255, 255, 0.48);
+      --ka-hairline: rgba(255, 255, 255, 0.1);
+      --ka-outline: rgba(255, 255, 255, 0.16);
+      --ka-success: #4ade80;
+      --ka-status-running: #50e3c2;
+      --ka-chip-blue-bg: #1f2e50;
+      --ka-chip-blue-fg: #7cc4f5;
+      --ka-chip-magenta-bg: #3e173f;
+      --ka-chip-magenta-fg: #ff7cc6;
+      --ka-chip-orange-bg: #452b2b;
+      --ka-chip-orange-fg: #ffb066;
+      --ka-chip-green-bg: #143628;
+      --ka-chip-green-fg: #4ade80;
+      --ka-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+      --ka-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 34px 70px -26px rgba(0, 0, 0, 0.85);
+      --blob-a: rgb(108 34 213 / 42%);
+      --blob-b: rgb(216 27 140 / 20%);
+      --blob-c: rgb(46 155 234 / 18%);
+    }
+
+    :root[data-theme='light'] {
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-padding-top: var(--ka-header-h);
+      scroll-behavior: smooth;
+    }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--text-primary);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.5;
+      min-width: 320px;
+      background: var(--ka-bg);
+      color: var(--ka-text);
+      font: 400 1rem/1.6 var(--ka-font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
     }
-    .topbar {
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 {
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    a { color: var(--ka-accent); text-underline-offset: 3px; }
+    :focus-visible {
+      outline: 3px solid var(--ka-accent);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--ka-content-max);
+      margin-inline: auto;
+      padding-inline: var(--ka-space-4);
+    }
+    @media (min-width: 640px) {
+      .wrap { padding-inline: var(--ka-space-8); }
+    }
+
+    /* ---------- Sticky Glass Header ---------- */
+    .site-header {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
+      height: var(--ka-header-h);
+      background: color-mix(in srgb, var(--ka-bg) 82%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--ka-hairline) 85%, transparent);
+      -webkit-backdrop-filter: saturate(160%) blur(14px);
+      backdrop-filter: saturate(160%) blur(14px);
+    }
+    .nav {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 24px;
-      background: rgba(18, 18, 17, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      height: 100%;
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      color: var(--text-primary);
-      text-decoration: none;
+      color: var(--ka-text);
       font-weight: 800;
-      font-size: 16px;
-    }
-    .brand img { width: 26px; height: 26px; }
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
-      color: var(--accent);
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
-    .nav-links a {
-      color: var(--text-secondary);
+      font-size: 1.08rem;
+      letter-spacing: -0.015em;
       text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface-1);
-      border: 1px solid var(--border);
+      white-space: nowrap;
     }
-    .nav-links a:hover { border-color: var(--accent); color: var(--text-primary); }
-
-    .wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 32px 20px 64px;
-      display: grid;
-      gap: 24px;
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      box-shadow: 0 2px 8px rgba(40, 20, 80, 0.16);
+      flex: none;
     }
-    .hero {
-      background: linear-gradient(135deg, rgba(78, 154, 241, 0.12), rgba(56, 201, 150, 0.08)), var(--surface-1);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      padding: 28px 24px;
-      display: grid;
-      gap: 16px;
+    .brand em {
+      font-style: normal;
+      color: var(--ka-primary);
     }
-    .hero h1 { margin: 0; font-size: 28px; line-height: 1.2; }
-    .hero p { margin: 0; color: var(--text-secondary); max-width: 680px; font-size: 15px; }
-    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-    }
-    .pill.ok { border-color: rgba(56, 201, 150, 0.45); color: var(--win); }
-
-    .dl-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-    .dl-card {
-      background: var(--surface-1);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
-    }
-    .dl-card.recommended {
-      border-color: rgba(78, 154, 241, 0.65);
-      box-shadow: 0 0 0 1px rgba(78, 154, 241, 0.2);
-    }
-    .dl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .dl-title { font-weight: 800; font-size: 16px; }
-    .dl-tag {
-      font-size: 11px;
+    .brand-sub {
+      font-size: 0.75rem;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(78, 154, 241, 0.16);
-      color: var(--accent);
+      padding: 2px 10px;
+      border-radius: var(--ka-radius-pill);
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+      font-family: var(--ka-font-mono);
     }
-    .dl-desc { font-size: 13px; color: var(--text-secondary); margin: 0; }
-    .dl-info { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, monospace; }
-    .dl-btn {
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- K-Apps Components ---------- */
+    .ka-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 11px 16px;
-      border-radius: 8px;
+      min-height: var(--ka-button-h);
+      padding: 0 22px;
+      border: 2px solid transparent;
+      border-radius: var(--ka-radius-pill);
+      font: 600 0.95rem/1.4 var(--ka-font-sans);
       text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      cursor: pointer;
+      transition: background-color 150ms, border-color 150ms, transform 150ms, box-shadow 150ms;
+      white-space: nowrap;
     }
-    .dl-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-    .dl-card.recommended .dl-btn {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #0f1115;
+    .ka-btn.sm {
+      min-height: 38px;
+      padding: 0 14px;
+      font-size: 0.85rem;
     }
-    .dl-card.recommended .dl-btn:hover { opacity: 0.92; }
+    .ka-btn.primary {
+      background: linear-gradient(135deg, var(--ka-primary), var(--ka-brand-end));
+      color: var(--ka-on-brand);
+      box-shadow: var(--ka-shadow-brand);
+    }
+    .ka-btn.primary:hover {
+      background: var(--ka-primary-deep);
+      transform: translateY(-1px);
+    }
+    .ka-btn.secondary {
+      border-color: var(--ka-outline);
+      background: var(--ka-surface);
+      color: var(--ka-text);
+    }
+    .ka-btn.secondary:hover {
+      background: var(--ka-tint);
+      border-color: transparent;
+      color: var(--ka-accent);
+    }
+    .ka-btn.ghost {
+      min-height: 38px;
+      padding: 0 12px;
+      background: transparent;
+      color: var(--ka-text-2);
+      font-size: 0.875rem;
+    }
+    .ka-btn.ghost:hover {
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+    }
 
-    .card {
-      background: var(--surface-1);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+    .ka-icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 1px solid var(--ka-hairline);
+      border-radius: 50%;
+      background: var(--ka-surface);
+      color: var(--ka-text);
+      cursor: pointer;
+      transition: background-color 150ms, border-color 150ms;
+    }
+    .ka-icon-btn:hover {
+      background: var(--ka-tint);
+      border-color: transparent;
+      color: var(--ka-accent);
+    }
+
+    .ka-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: var(--ka-radius-pill);
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+      font: 700 0.75rem/1.4 var(--ka-font-sans);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .ka-pill.green {
+      background: var(--ka-chip-green-bg);
+      color: var(--ka-chip-green-fg);
+    }
+    .ka-pill.blue {
+      background: var(--ka-chip-blue-bg);
+      color: var(--ka-chip-blue-fg);
+    }
+    .ka-pill.orange {
+      background: var(--ka-chip-orange-bg);
+      color: var(--ka-chip-orange-fg);
+    }
+    .ka-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .ka-icon-chip {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      width: var(--ka-icon-chip);
+      height: var(--ka-icon-chip);
+      border-radius: var(--ka-radius-sm);
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+    }
+    .ka-icon-chip.blue { background: var(--ka-chip-blue-bg); color: var(--ka-chip-blue-fg); }
+    .ka-icon-chip.magenta { background: var(--ka-chip-magenta-bg); color: var(--ka-chip-magenta-fg); }
+    .ka-icon-chip.orange { background: var(--ka-chip-orange-bg); color: var(--ka-chip-orange-fg); }
+    .ka-icon-chip.green { background: var(--ka-chip-green-bg); color: var(--ka-chip-green-fg); }
+
+    .ka-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: var(--ka-space-6);
+      border: 1px solid var(--ka-hairline);
+      border-radius: var(--ka-radius-card);
+      background: var(--ka-surface);
+      box-shadow: var(--ka-shadow-1);
+    }
+
+    .ka-icon {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+    .ka-icon.sm { width: 16px; height: 16px; }
+
+    /* ---------- Hero with K-Apps Ambient Blobs ---------- */
+    .hero-section {
+      position: relative;
+      padding: 44px 0 28px;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.85;
+    }
+    .blob-1 {
+      width: 460px;
+      height: 460px;
+      top: -160px;
+      left: -80px;
+      background: var(--blob-a);
+    }
+    .blob-2 {
+      width: 360px;
+      height: 360px;
+      top: -60px;
+      right: -80px;
+      background: var(--blob-b);
+    }
+    .blob-3 {
+      width: 320px;
+      height: 320px;
+      bottom: -140px;
+      left: 38%;
+      background: var(--blob-c);
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
       display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (min-width: 900px) {
+      .hero-grid {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr);
+        gap: 36px;
+      }
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: 700 0.78rem/1.4 var(--ka-font-sans);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ka-accent);
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: clamp(2rem, 4.4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+    .hero-title em {
+      font-style: normal;
+      background: linear-gradient(125deg, var(--ka-primary), var(--ka-k-magenta) 60%, var(--ka-k-orange));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lead {
+      color: var(--ka-text-2);
+      font-size: 1.02rem;
+      max-width: 600px;
+      margin-bottom: 20px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 12px;
     }
-    .card h2 { margin: 0; font-size: 17px; }
+
+    /* ---------- Download Highlight Card (Right Hero Column) ---------- */
+    .download-spotlight {
+      padding: 24px;
+      border: 1.5px solid color-mix(in srgb, var(--ka-primary) 35%, var(--ka-hairline));
+      border-radius: var(--ka-radius-card);
+      background: var(--ka-surface);
+      box-shadow: var(--ka-shadow-2);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dl-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dl-ver {
+      font-family: var(--ka-font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ka-accent);
+      background: var(--ka-tint);
+      padding: 4px 10px;
+      border-radius: var(--ka-radius-pill);
+    }
+    .dl-meta-list {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: var(--ka-radius-md);
+      background: var(--ka-bg-alt);
+      border: 1px solid var(--ka-hairline);
+      font-size: 0.85rem;
+      color: var(--ka-text-2);
+    }
+    .dl-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dl-meta-row strong {
+      color: var(--ka-text);
+      font-family: var(--ka-font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .dl-notes {
+      font-size: 0.85rem;
+      color: var(--ka-text-2);
+      line-height: 1.5;
+    }
+    .dl-alt-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--ka-hairline);
+    }
+
+    /* ---------- Sections ---------- */
+    .section {
+      padding: 28px 0;
+    }
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+      font-weight: 700;
+    }
+    .section-head p {
+      color: var(--ka-text-2);
+      max-width: 640px;
+      font-size: 0.95rem;
+    }
+
     .feat-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .feat-card {
+      gap: 10px;
+      transition: transform 150ms, box-shadow 150ms;
+    }
+    .feat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--ka-shadow-2);
+    }
+    .feat-head {
+      display: flex;
+      align-items: center;
       gap: 12px;
     }
-    .feat {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
+    .feat-card h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
     }
-    .feat strong { display: block; margin-bottom: 4px; font-size: 13.5px; }
-    .feat span { font-size: 12.5px; color: var(--text-secondary); }
+    .feat-card p {
+      font-size: 0.9rem;
+      color: var(--ka-text-2);
+    }
+
+    /* ---------- Hotkeys & Steps Split ---------- */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 840px) {
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .hotkey-list {
+      display: grid;
+      gap: 10px;
+    }
+    .hotkey-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--ka-radius-sm);
+      background: var(--ka-bg-alt);
+      border: 1px solid var(--ka-hairline);
+      font-size: 0.9rem;
+    }
+    .hotkey-row span { color: var(--ka-text-2); }
+    .kbd-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: none;
+    }
     kbd {
       display: inline-block;
-      padding: 2px 7px;
-      font-size: 12px;
-      font-family: ui-monospace, monospace;
-      background: var(--surface-1);
-      border: 1px solid var(--border-strong);
-      border-radius: 5px;
-      color: var(--gold);
+      padding: 3px 8px;
+      font: 700 0.78rem/1.2 var(--ka-font-mono);
+      background: var(--ka-surface);
+      border: 1px solid var(--ka-outline);
+      border-bottom-width: 2px;
+      border-radius: 7px;
+      color: var(--ka-text);
     }
-    .note { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+
+    .steps {
+      display: grid;
+      gap: 12px;
+      counter-reset: step;
+    }
+    .step-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: var(--ka-radius-sm);
+      background: var(--ka-bg-alt);
+      border: 1px solid var(--ka-hairline);
+    }
+    .step-num {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--ka-primary);
+      color: var(--ka-on-brand);
+      font: 700 0.85rem/28px var(--ka-font-sans);
+      text-align: center;
+    }
+    .step-item strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+    .step-item p {
+      font-size: 0.86rem;
+      color: var(--ka-text-2);
+    }
+
+    .notice-box {
+      padding: 14px 16px;
+      border-radius: var(--ka-radius-md);
+      background: var(--ka-bg-alt);
+      border: 1px solid var(--ka-hairline);
+      font-size: 0.85rem;
+      color: var(--ka-text-2);
+    }
+    .notice-box strong { color: var(--ka-text); }
+
+    /* ---------- Footer ---------- */
+    .site-footer {
+      margin-top: 32px;
+      padding: 28px 0 40px;
+      border-top: 1px solid var(--ka-hairline);
+      background: var(--ka-bg-alt);
+    }
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .foot-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .foot-brand strong { display: block; font-size: 1rem; }
+    .foot-brand p { font-size: 0.85rem; color: var(--ka-text-2); }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .foot-links a {
+      color: var(--ka-text-2);
+      text-decoration: none;
+    }
+    .foot-links a:hover { color: var(--ka-accent); }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="../">
-      <img src="../favicon.svg" alt="k-tft">
-      <span>k-tft</span>
-      <span class="badge">Overlay v0.2.0</span>
-    </a>
-    <nav class="nav-links">
-      <a href="../">← Về trang chính</a>
-      <a href="../design/">Design System</a>
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Điều hướng chính">
+      <a class="brand" href="../">
+        <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <rect width="120" height="120" rx="28" fill="#ffffff"/>
+          <path d="M40.5 60L79.5 37.5" stroke="#2E9BEA" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 60L79.5 82.5" stroke="#D81B8C" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 37.5V82.5" stroke="#FF8A1F" stroke-width="14" stroke-linecap="round"/>
+        </svg>
+        <span>K<em>-</em>TFT Overlay</span>
+        <span class="brand-sub" id="nav-ver">v0.6.12</span>
+      </a>
+      <div class="nav-actions">
+        <a class="ka-btn ghost" href="../">← Trang chủ K-TFT</a>
+        <a class="ka-btn ghost" href="https://k-apps.dev" target="_blank" rel="noopener">Hệ sinh thái K-Apps</a>
+        <button type="button" class="ka-icon-btn" id="theme-toggle" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <svg class="ka-icon sm" id="theme-icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+      </div>
     </nav>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="hero-meta">
-        <span class="pill ok">✓ An toàn 100% với Riot Vanguard</span>
-        <span class="pill">Rust + Tauri v2 · Windows 10/11 (x64)</span>
-        <span class="pill">Nhẹ ~35 MB RAM</span>
+  <main>
+    <section class="hero-section">
+      <div class="hero-bg" aria-hidden="true">
+        <span class="blob blob-1"></span>
+        <span class="blob blob-2"></span>
+        <span class="blob blob-3"></span>
       </div>
-      <h1>k-tft Overlay cho Windows</h1>
-      <p>
-        Ứng dụng overlay siêu nhẹ viết bằng Rust + Tauri v2, hiển thị đội hình meta mới nhất từ
-        <strong>TFT Academy</strong> &amp; <strong>MetaTFT</strong> ngay trên màn hình game (chế độ Borderless Windowed),
-        hỗ trợ ghim Mini Mode, xuyên chuột click-through và quét shop gợi ý tướng.
-      </p>
+
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">K-Apps · Windows Desktop Overlay</p>
+          <h1 class="hero-title">Chơi TFT thông minh hơn với <em>K-TFT Overlay</em></h1>
+          <p class="hero-lead">
+            Ứng dụng siêu nhẹ viết bằng <strong>Rust + Tauri v2</strong>, đồng bộ trực tiếp đội hình meta
+            <strong>TFT Academy</strong> &amp; <strong>MetaTFT</strong>, tự quét 5 ô Shop &amp; 3 thẻ Lõi bằng Windows OCR,
+            ghim gọn góc màn hình và <strong>tự động cập nhật</strong>.
+          </p>
+
+          <div class="pill-row">
+            <span class="ka-pill green"><span class="dot"></span> An toàn 100% với Riot Vanguard</span>
+            <span class="ka-pill blue">Windows 10 / 11 (x64)</span>
+            <span class="ka-pill orange">Tự động cập nhật trong app</span>
+          </div>
+
+          <div class="hero-cta-row">
+            <a class="ka-btn primary" id="hero-download-btn" href="#download-card">
+              <svg class="ka-icon sm" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="hero-dl-label">Tải Windows Installer (.exe)</span>
+            </a>
+            <a class="ka-btn secondary" href="#features">Xem tính năng</a>
+          </div>
+        </div>
+
+        <aside class="download-spotlight" id="download-card" aria-label="Tải bản phát hành mới nhất">
+          <div class="dl-top">
+            <div>
+              <span class="ka-pill" style="margin-bottom:6px">Bản phát hành mới nhất</span>
+              <h2 style="font-size:1.25rem;font-weight:800">K-TFT Overlay cho Windows</h2>
+            </div>
+            <span class="dl-ver" id="release-ver">v0.6.12</span>
+          </div>
+
+          <p class="dl-notes" id="release-notes">
+            Hỗ trợ tự động cập nhật trong app (chữ ký số Ed25519), tách bậc X có điều kiện kèm hạng phụ S/A/B/C, quét Shop &amp; Lõi không nhấp nháy, và 3 cỡ chữ giao diện.
+          </p>
+
+          <div class="dl-meta-list">
+            <div class="dl-meta-row">
+              <span>Nền tảng</span>
+              <strong>Windows 10 / 11 · x64</strong>
+            </div>
+            <div class="dl-meta-row">
+              <span>Gói cài đặt</span>
+              <strong id="release-filename">NSIS Setup (.exe) · Auto-Update</strong>
+            </div>
+            <div class="dl-meta-row">
+              <span>Cập nhật lúc</span>
+              <strong id="release-date">Đang kiểm tra…</strong>
+            </div>
+          </div>
+
+          <a class="ka-btn primary" id="primary-download-btn" href="downloads/k-tft-overlay_0.2.0_x64-setup.exe" download>
+            <svg class="ka-icon sm" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span id="primary-dl-text">Tải ngay bản cài đặt mới nhất</span>
+          </a>
+
+          <div class="dl-alt-links">
+            <a class="ka-btn ghost" data-legacy-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>Bản Portable cũ (.exe)</a>
+            <a class="ka-btn ghost" href="../">Mở K-TFT trên Web →</a>
+          </div>
+        </aside>
+      </div>
     </section>
 
-    <section class="dl-grid">
-      <article class="dl-card recommended">
-        <div>
-          <div class="dl-head">
-            <span class="dl-title">Windows Installer (.exe)</span>
-            <span class="dl-tag">Khuyên dùng</span>
-          </div>
-          <p class="dl-desc" style="margin-top:8px">Bộ cài NSIS gọn nhẹ, tự tạo shortcut Start Menu &amp; gỡ cài đặt sạch sẽ.</p>
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Tính năng nổi bật</p>
+          <h2>Thiết kế riêng cho người chơi TFT thực chiến</h2>
+          <p>Gọn nhẹ ~35 MB RAM, tách biệt 2 cửa sổ (Dashboard tra cứu &amp; Overlay bám trận tự động), không che tầm nhìn bàn cờ.</p>
         </div>
-        <div style="display:grid;gap:8px">
-          <div class="dl-info">k-tft-overlay_0.2.0_x64-setup.exe · 3.18 MB</div>
-          <a class="dl-btn" data-file="k-tft-overlay_0.2.0_x64-setup.exe" href="downloads/k-tft-overlay_0.2.0_x64-setup.exe" download>
-            ⬇ Tải bản cài đặt (.exe)
-          </a>
-        </div>
-      </article>
 
-      <article class="dl-card">
-        <div>
-          <div class="dl-head">
-            <span class="dl-title">Windows Portable (.exe)</span>
-          </div>
-          <p class="dl-desc" style="margin-top:8px">Chạy trực tiếp không cần cài đặt, phù hợp chép USB hoặc chơi ngoài net.</p>
-        </div>
-        <div style="display:grid;gap:8px">
-          <div class="dl-info">k-tft-overlay.exe · 13.1 MB</div>
-          <a class="dl-btn" data-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>
-            ⬇ Tải bản Portable (.exe)
-          </a>
-        </div>
-      </article>
+        <div class="feat-grid">
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip">
+                <svg class="ka-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+              <h3>Meta chuẩn TFT Academy &amp; MetaTFT</h3>
+            </div>
+            <p>Tách riêng bậc <strong>X (Có điều kiện)</strong> kèm huy hiệu hạng phụ <strong>S/A/B/C</strong>, lộ trình <strong>Lv 4–9</strong>, mốc Tộc/Hệ chuẩn màu và nút copy Riot Team Code.</p>
+          </article>
 
-      <article class="dl-card">
-        <div>
-          <div class="dl-head">
-            <span class="dl-title">Windows MSI (.msi)</span>
-          </div>
-          <p class="dl-desc" style="margin-top:8px">Gói cài đặt chuẩn Microsoft Windows Installer cho máy công ty/doanh nghiệp.</p>
-        </div>
-        <div style="display:grid;gap:8px">
-          <div class="dl-info">k-tft-overlay_0.2.0_x64_en-US.msi · 4.62 MB</div>
-          <a class="dl-btn" data-file="k-tft-overlay_0.2.0_x64_en-US.msi" href="downloads/k-tft-overlay_0.2.0_x64_en-US.msi" download>
-            ⬇ Tải gói cài (.msi)
-          </a>
-        </div>
-      </article>
-    </section>
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip orange">
+                <svg class="ka-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 20h10M9 12l2 2 4-4"/></svg>
+              </span>
+              <h3>Tự quét 5 ô Shop bằng Windows OCR</h3>
+            </div>
+            <p>Tự nhận diện cửa sổ TFT, đánh dấu viền <strong>★ CARRY</strong> (kèm 3 icon đồ BIS), <strong>CORE</strong>, <strong>FLEX</strong> và dải tỉ lệ roll phía trên shop mà không nhấp nháy.</p>
+          </article>
 
-    <section class="card">
-      <h2>Hướng dẫn nhanh &amp; Phím tắt</h2>
-      <div class="feat-grid">
-        <div class="feat">
-          <strong>Chế độ hiển thị trong game</strong>
-          <span>Đặt TFT ở chế độ <strong>Borderless (Không viền)</strong> trong cài đặt Video để overlay luôn nổi trên game.</span>
-        </div>
-        <div class="feat">
-          <strong>Phím tắt toàn cục</strong>
-          <span><kbd>Alt</kbd> + <kbd>T</kbd> Ẩn / Hiện overlay · <kbd>Alt</kbd> + <kbd>L</kbd> Bật / Tắt xuyên chuột (Click-through).</span>
-        </div>
-        <div class="feat">
-          <strong>Không can thiệp game</strong>
-          <span>Không hook DirectX/DLL, không đọc bộ nhớ RAM game, không macro — hoàn toàn an toàn với Vanguard.</span>
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip magenta">
+                <svg class="ka-icon" viewBox="0 0 24 24"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z"/></svg>
+              </span>
+              <h3>Gợi ý 3 thẻ Lõi Nâng Cấp &amp; Trang bị</h3>
+            </div>
+            <p>Quét nhanh 3 lõi nâng cấp trong trận theo hạng từng vòng &amp; bài đang ghim, tích hợp tab tra cứu Lõi, Trang bị BIS, Bài tủ và Ghi chú nhanh.</p>
+          </article>
+
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip blue">
+                <svg class="ka-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 3v18M3 9h6"/></svg>
+              </span>
+              <h3>Overlay thông minh &amp; 3 cỡ chữ</h3>
+            </div>
+            <p>Tự bám góc an toàn trên màn hình TFT (16:9 &amp; 21:9), hỗ trợ xuyên chuột click-through, chỉnh độ trong suốt nền và 3 cỡ chữ (100% / 110% / 124%).</p>
+          </article>
+
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip green">
+                <svg class="ka-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+              </span>
+              <h3>100% an toàn với Riot Vanguard</h3>
+            </div>
+            <p>Tuyệt đối không đọc bộ nhớ RAM game, không inject DLL, không hook DirectX hay macro — chỉ dùng cửa sổ Borderless và Windows OCR chuẩn.</p>
+          </article>
+
+          <article class="ka-card feat-card">
+            <div class="feat-head">
+              <span class="ka-icon-chip">
+                <svg class="ka-icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </span>
+              <h3>Tự động cập nhật trong app</h3>
+            </div>
+            <p>Mỗi khi có bản vá hoặc tính năng mới, app tự thông báo ở góc phải và tải gói cài đặt đã ký số Ed25519 chỉ với 1 lần bấm.</p>
+          </article>
         </div>
       </div>
-      <p class="note">
-        Lưu ý: Vì file chưa ký chứng chỉ số EV trả phí, lần đầu mở Windows SmartScreen có thể hỏi xác nhận — bấm <em>More info → Run anyway</em> để chạy.
-      </p>
+    </section>
+
+    <section class="section">
+      <div class="wrap two-col">
+        <article class="ka-card">
+          <div class="feat-head">
+            <span class="ka-icon-chip blue">
+              <svg class="ka-icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+            </span>
+            <h2 style="font-size:1.2rem;font-weight:700">Phím tắt toàn cục</h2>
+          </div>
+          <div class="hotkey-list">
+            <div class="hotkey-row">
+              <span>Ẩn / Hiện In-Game Overlay</span>
+              <span class="kbd-group"><kbd>Alt</kbd> + <kbd>T</kbd></span>
+            </div>
+            <div class="hotkey-row">
+              <span>Bật / Tắt khóa xuyên chuột (Click-through)</span>
+              <span class="kbd-group"><kbd>Alt</kbd> + <kbd>L</kbd></span>
+            </div>
+            <div class="hotkey-row">
+              <span>Bật / Tắt quét 5 ô Shop tự động</span>
+              <span class="kbd-group"><kbd>Alt</kbd> + <kbd>S</kbd></span>
+            </div>
+            <div class="hotkey-row">
+              <span>Đổi nhanh cấp độ đội hình (Lv 4 ↔ Lv 9)</span>
+              <span class="kbd-group"><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="ka-card">
+          <div class="feat-head">
+            <span class="ka-icon-chip orange">
+              <svg class="ka-icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </span>
+            <h2 style="font-size:1.2rem;font-weight:700">Cài đặt nhanh trong 3 bước</h2>
+          </div>
+          <div class="steps">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Chạy file cài đặt (.exe)</strong>
+                <p>Cài nhanh bằng NSIS, app tự tạo shortcut Start Menu và sẵn sàng tự cập nhật các bản sau.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Đặt TFT ở chế độ Borderless (Không viền)</strong>
+                <p>Trong cài đặt Video của game, chọn <em>Borderless / Không viền</em> để overlay luôn nổi trên game.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Ghim bài meta &amp; vào trận</strong>
+                <p>Chọn bài bạn muốn chơi, bấm <em>Ghim lên Overlay</em> — khung Shop &amp; Lõi sẽ tự bật khi vào trận.</p>
+              </div>
+            </div>
+          </div>
+          <div class="notice-box">
+            <strong>Lưu ý Windows SmartScreen:</strong> Vì bộ cài là bản phát hành cá nhân chưa mua chứng chỉ EV trả phí, lần mở đầu tiên Windows có thể hiện cảnh báo — bấm <em>More info → Run anyway</em> để tiếp tục cài đặt.
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 
+  <footer class="site-footer">
+    <div class="wrap foot">
+      <div class="foot-brand">
+        <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <rect width="120" height="120" rx="28" fill="#ffffff"/>
+          <path d="M40.5 60L79.5 37.5" stroke="#2E9BEA" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 60L79.5 82.5" stroke="#D81B8C" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 37.5V82.5" stroke="#FF8A1F" stroke-width="14" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <strong>K-Apps · K-TFT Overlay</strong>
+          <p>Ứng dụng cộng đồng miễn phí, xây dựng trên K-Apps Design System.</p>
+        </div>
+      </div>
+      <div class="foot-links">
+        <a href="../">K-TFT Web</a>
+        <a href="../design/">Design System</a>
+        <a href="https://k-apps.dev" target="_blank" rel="noopener">K-Apps.dev</a>
+      </div>
+    </div>
+  </footer>
+
   <script>
-    // On static hosts without the local /overlay/downloads binaries (e.g. GitHub Pages), route downloads to tft.k-apps.dev.
-    if (location.hostname.endsWith('.github.io') || location.hostname.endsWith('.pages.dev')) {
-      document.querySelectorAll('a[data-file]').forEach((a) => {
-        a.href = `https://tft.k-apps.dev/overlay/downloads/${a.dataset.file}`;
-      });
-    }
+    (function () {
+      // 1. Light / Dark theme toggle following K-Apps tokens
+      var toggleBtn = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+      function isDarkNow() {
+        var attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'dark') return true;
+        if (attr === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      function syncThemeIcon() {
+        if (!themeIcon) return;
+        themeIcon.innerHTML = isDarkNow()
+          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+      syncThemeIcon();
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          var next = isDarkNow() ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('kapps.theme', next); } catch (e) {}
+          syncThemeIcon();
+        });
+      }
+
+      // 2. Route legacy fallback downloads on static hosts (GitHub Pages / Cloudflare Pages)
+      if (location.hostname.endsWith('.github.io') || location.hostname.endsWith('.pages.dev')) {
+        document.querySelectorAll('a[data-legacy-file]').forEach(function (a) {
+          a.href = 'https://tft.k-apps.dev/overlay/downloads/' + a.dataset.legacyFile;
+        });
+      }
+
+      // 3. Fetch live latest signed release from k-tft-api proxy
+      var releaseEndpoint = (location.hostname === 'tft.k-apps.dev' || location.hostname === 'tft.k-hubs.dev')
+        ? '/api/releases/latest.json'
+        : 'https://tft-api.k-apps.dev/api/releases/latest.json';
+
+      fetch(releaseEndpoint, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.version) return;
+          var ver = String(data.version).startsWith('v') ? data.version : ('v' + data.version);
+          var win = data.platforms && (data.platforms['windows-x86_64'] || data.platforms['windows-x86_64-nsis']);
+          var dlUrl = win && win.url ? win.url : '';
+
+          var navVer = document.getElementById('nav-ver');
+          var relVer = document.getElementById('release-ver');
+          var relNotes = document.getElementById('release-notes');
+          var relDate = document.getElementById('release-date');
+          var relFile = document.getElementById('release-filename');
+          var primaryBtn = document.getElementById('primary-download-btn');
+          var primaryText = document.getElementById('primary-dl-text');
+          var heroBtn = document.getElementById('hero-download-btn');
+          var heroLabel = document.getElementById('hero-dl-label');
+
+          if (navVer) navVer.textContent = ver;
+          if (relVer) relVer.textContent = ver;
+          if (relNotes && data.notes) relNotes.textContent = data.notes;
+          if (relDate && data.pub_date) {
+            try {
+              var d = new Date(data.pub_date);
+              relDate.textContent = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            } catch (e) {
+              relDate.textContent = data.pub_date;
+            }
+          }
+          if (dlUrl) {
+            var fileName = dlUrl.split('/').pop() || ('k-tft-overlay_' + ver + '_x64-setup.exe');
+            if (relFile) relFile.textContent = fileName;
+            if (primaryBtn) primaryBtn.href = dlUrl;
+            if (primaryText) primaryText.textContent = 'Tải ngay ' + ver + ' (.exe)';
+            if (heroBtn) {
+              heroBtn.href = dlUrl;
+              heroBtn.setAttribute('download', '');
+            }
+            if (heroLabel) heroLabel.textContent = 'Tải ' + ver + ' cho Windows (.exe)';
+          }
+        })
+        .catch(function () {
+          var relDate = document.getElementById('release-date');
+          if (relDate) relDate.textContent = 'Mới nhất';
+        });
+    })();
   </script>
 </body>
 </html>
