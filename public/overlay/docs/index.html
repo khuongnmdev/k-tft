@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hướng dẫn sử dụng K-TFT Overlay · Tài liệu từng bước · K-Apps</title>
+  <meta name="description" content="Hướng dẫn cài đặt và sử dụng K-TFT Overlay trên Windows từng bước kèm ảnh minh họa: cấu hình Borderless, ghim bài meta, quét 5 ô Shop OCR, quét 3 thẻ Lõi, phím tắt và tự cập nhật." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f6f4fa" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0814" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kapps.theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    /* ========================================================================
+       K-Apps Docs Pattern (matching odilac.k-apps.dev/docs + k-apps-tokens.css)
+       ======================================================================== */
+    :root {
+      color-scheme: light dark;
+      --ka-bg: #f6f4fa;
+      --ka-bg-alt: #f1eef7;
+      --ka-surface: #ffffff;
+      --ka-bubble: #e9e5f0;
+      --ka-tint: #ede5fa;
+      --ka-primary: #6c22d5;
+      --ka-primary-deep: #4a148c;
+      --ka-accent: #6c22d5;
+      --ka-on-brand: #ffffff;
+      --ka-on-accent: #ffffff;
+      --ka-text: #1a1625;
+      --ka-text-2: #4a4459;
+      --ka-text-3: #5a546a;
+      --ka-hairline: rgba(26, 22, 37, 0.12);
+      --ka-outline: rgba(26, 22, 37, 0.18);
+      --ka-success: #166b3c;
+      --ka-status-running: #00695c;
+      --ka-status-splitting: #854c00;
+      --ka-chip-green-bg: #dcfce7;
+      --ka-chip-green-fg: #166b3c;
+      --ka-chip-blue-bg: #e2f1fc;
+      --ka-chip-blue-fg: #1a6aa8;
+      --ka-chip-orange-bg: #ffefe0;
+      --ka-chip-orange-fg: #9a4d00;
+      --ka-shadow-1: 0 1px 2px rgba(40, 20, 80, 0.06), 0 12px 32px -12px rgba(60, 20, 120, 0.18);
+      --ka-radius-sm: 12px;
+      --ka-radius-md: 16px;
+      --ka-radius-card: 20px;
+      --ka-radius-pill: 999px;
+      --ka-header-h: 60px;
+      --ka-prose-max: 720px;
+      --ka-font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --ka-font-mono: ui-monospace, "Cascadia Mono", Consolas, "Roboto Mono", monospace;
+      --sidebar-width: 288px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme='light']) {
+        --ka-bg: #0b0814;
+        --ka-bg-alt: #0f0c1b;
+        --ka-surface: #1c162e;
+        --ka-bubble: #262335;
+        --ka-tint: #382b53;
+        --ka-accent: #b58cfd;
+        --ka-on-accent: #2a0a5e;
+        --ka-text: #ffffff;
+        --ka-text-2: rgba(255, 255, 255, 0.76);
+        --ka-text-3: rgba(255, 255, 255, 0.56);
+        --ka-hairline: rgba(255, 255, 255, 0.1);
+        --ka-outline: rgba(255, 255, 255, 0.18);
+        --ka-success: #4ade80;
+        --ka-status-running: #50e3c2;
+        --ka-status-splitting: #f5a623;
+        --ka-chip-green-bg: #143628;
+        --ka-chip-green-fg: #4ade80;
+        --ka-chip-blue-bg: #1f2e50;
+        --ka-chip-blue-fg: #7cc4f5;
+        --ka-chip-orange-bg: #452b2b;
+        --ka-chip-orange-fg: #ffb066;
+        --ka-shadow-1: 0 2px 14px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    :root[data-theme='dark'] {
+      color-scheme: dark;
+      --ka-bg: #0b0814;
+      --ka-bg-alt: #0f0c1b;
+      --ka-surface: #1c162e;
+      --ka-bubble: #262335;
+      --ka-tint: #382b53;
+      --ka-accent: #b58cfd;
+      --ka-on-accent: #2a0a5e;
+      --ka-text: #ffffff;
+      --ka-text-2: rgba(255, 255, 255, 0.76);
+      --ka-text-3: rgba(255, 255, 255, 0.56);
+      --ka-hairline: rgba(255, 255, 255, 0.1);
+      --ka-outline: rgba(255, 255, 255, 0.18);
+      --ka-success: #4ade80;
+      --ka-status-running: #50e3c2;
+      --ka-status-splitting: #f5a623;
+      --ka-chip-green-bg: #143628;
+      --ka-chip-green-fg: #4ade80;
+      --ka-chip-blue-bg: #1f2e50;
+      --ka-chip-blue-fg: #7cc4f5;
+      --ka-chip-orange-bg: #452b2b;
+      --ka-chip-orange-fg: #ffb066;
+      --ka-shadow-1: 0 2px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    :root[data-theme='light'] { color-scheme: light; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-padding-top: calc(var(--ka-header-h) + 20px);
+      scroll-behavior: smooth;
+    }
+    body {
+      margin: 0;
+      background: var(--ka-bg);
+      color: var(--ka-text);
+      font-family: var(--ka-font-sans);
+      font-size: 1rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--ka-accent); text-underline-offset: 3px; }
+    code, kbd { font-family: var(--ka-font-mono); }
+    :focus-visible {
+      outline: 3px solid var(--ka-accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 8px;
+      top: -48px;
+      z-index: 40;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: var(--ka-primary);
+      color: var(--ka-on-brand);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .skip-link:focus { top: 8px; }
+
+    /* ---------- Topbar (matching odilac.k-apps.dev/docs) ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      height: var(--ka-header-h);
+      padding: 0 18px;
+      border-bottom: 1px solid var(--ka-hairline);
+      background: color-mix(in srgb, var(--ka-surface) 90%, transparent);
+      -webkit-backdrop-filter: saturate(160%) blur(12px);
+      backdrop-filter: saturate(160%) blur(12px);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ka-text);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(40, 20, 80, 0.16);
+      flex: none;
+    }
+    .brand-name { font-weight: 800; font-size: 1rem; }
+    .brand-sub {
+      color: var(--ka-text-3);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding-left: 8px;
+      border-left: 1px solid var(--ka-hairline);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .top-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--ka-radius-pill);
+      color: var(--ka-text-2);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 140ms, color 140ms;
+    }
+    .top-link:hover {
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+    }
+    .top-link.primary {
+      background: var(--ka-primary);
+      color: var(--ka-on-brand);
+    }
+    .top-link.primary:hover {
+      background: var(--ka-primary-deep);
+      color: var(--ka-on-brand);
+    }
+
+    .icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--ka-hairline);
+      border-radius: 50%;
+      background: var(--ka-bg);
+      color: var(--ka-text);
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      background: var(--ka-tint);
+      border-color: transparent;
+      color: var(--ka-accent);
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ka-text);
+      cursor: pointer;
+      padding: 0;
+    }
+    .menu-toggle:hover { background: var(--ka-bubble); }
+    .menu-icon, .menu-icon::before, .menu-icon::after {
+      display: block;
+      width: 18px;
+      height: 2px;
+      margin: 0 auto;
+      border-radius: 1px;
+      background: currentColor;
+    }
+    .menu-icon { position: relative; }
+    .menu-icon::before, .menu-icon::after { content: ''; position: absolute; left: 0; }
+    .menu-icon::before { top: -6px; }
+    .menu-icon::after { top: 6px; }
+
+    /* ---------- 2-Column Docs Shell ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+      min-height: calc(100vh - var(--ka-header-h));
+    }
+
+    .sidebar {
+      position: sticky;
+      top: var(--ka-header-h);
+      height: calc(100vh - var(--ka-header-h));
+      overflow-y: auto;
+      border-right: 1px solid var(--ka-hairline);
+      background: var(--ka-surface);
+      padding: 20px 14px 32px;
+    }
+    .nav-group { margin-bottom: 20px; }
+    .nav-group-title {
+      padding: 0 12px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ka-text-3);
+    }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 2px;
+    }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      color: var(--ka-text-2);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: background-color 140ms, color 140ms;
+    }
+    .nav-list a:hover {
+      background: var(--ka-bg-alt);
+      color: var(--ka-text);
+    }
+    .nav-list a.active {
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+      font-weight: 700;
+    }
+    .step-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--ka-bubble);
+      color: var(--ka-text-2);
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex: none;
+    }
+    .nav-list a.active .step-badge {
+      background: var(--ka-primary);
+      color: var(--ka-on-brand);
+    }
+
+    .scrim { display: none; }
+
+    /* ---------- Main Prose Column ---------- */
+    .content {
+      min-width: 0;
+      padding: 36px 48px 72px;
+      max-width: 960px;
+    }
+    .doc-body h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .doc-lead {
+      margin: 0 0 24px;
+      font-size: 1.05rem;
+      color: var(--ka-text-2);
+      max-width: var(--ka-prose-max);
+    }
+    .doc-body h2 {
+      margin: 44px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--ka-hairline);
+      font-size: 1.45rem;
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .doc-body h2 .h2-step {
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--ka-tint);
+      color: var(--ka-accent);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .doc-body h3 {
+      margin: 24px 0 8px;
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    .doc-body p,
+    .doc-body ul,
+    .doc-body ol {
+      margin: 0 0 14px;
+      max-width: var(--ka-prose-max);
+      color: var(--ka-text-2);
+    }
+    .doc-body strong { color: var(--ka-text); }
+    .doc-body li + li { margin-top: 6px; }
+
+    .callout {
+      margin: 18px 0 22px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--ka-primary);
+      border-radius: 0 var(--ka-radius-sm) var(--ka-radius-sm) 0;
+      background: var(--ka-surface);
+      border-top: 1px solid var(--ka-hairline);
+      border-right: 1px solid var(--ka-hairline);
+      border-bottom: 1px solid var(--ka-hairline);
+      max-width: var(--ka-prose-max);
+      font-size: 0.92rem;
+      color: var(--ka-text-2);
+    }
+    .callout.green { border-left-color: var(--ka-success); }
+    .callout.warn { border-left-color: var(--ka-status-splitting); }
+    .callout strong { color: var(--ka-text); }
+
+    figure.shot {
+      margin: 18px 0 26px;
+      padding: 10px;
+      border-radius: var(--ka-radius-md);
+      border: 1px solid var(--ka-hairline);
+      background: var(--ka-surface);
+      box-shadow: var(--ka-shadow-1);
+    }
+    figure.shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      cursor: zoom-in;
+      border: 1px solid var(--ka-hairline);
+    }
+    figure.shot figcaption {
+      margin-top: 10px;
+      padding: 0 4px;
+      font-size: 0.84rem;
+      color: var(--ka-text-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tag-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 18px;
+      max-width: var(--ka-prose-max);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--ka-radius-sm);
+      background: var(--ka-surface);
+      border: 1px solid var(--ka-hairline);
+      font-size: 0.86rem;
+    }
+    .legend-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #0b0d11;
+    }
+    .legend-pill.carry { background: #f5b935; }
+    .legend-pill.core { background: #2dd4bf; }
+    .legend-pill.flex { background: #4e9af1; color: #fff; }
+
+    table.doc-table {
+      width: 100%;
+      max-width: var(--ka-prose-max);
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      background: var(--ka-surface);
+      border: 1px solid var(--ka-hairline);
+      border-radius: var(--ka-radius-sm);
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+    table.doc-table th,
+    table.doc-table td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--ka-hairline);
+    }
+    table.doc-table th {
+      background: var(--ka-bg-alt);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ka-text-3);
+    }
+    table.doc-table tr:last-child td { border-bottom: 0; }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--ka-bg-alt);
+      border: 1px solid var(--ka-outline);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      color: var(--ka-text);
+    }
+
+    .doc-footer {
+      margin-top: 56px;
+      padding-top: 18px;
+      border-top: 1px solid var(--ka-hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--ka-text-3);
+    }
+
+    /* ---------- Lightbox for Zooming Screenshots ---------- */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(8, 6, 16, 0.86);
+      backdrop-filter: blur(6px);
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: grid; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    @media (max-width: 900px) {
+      .menu-toggle { display: inline-grid; place-items: center; }
+      .brand-sub { display: none; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .sidebar {
+        position: fixed;
+        z-index: 20;
+        left: 0;
+        width: min(310px, 85vw);
+        transform: translateX(-100%);
+        transition: transform 160ms ease;
+      }
+      .sidebar.open { transform: none; }
+      .scrim.open {
+        display: block;
+        position: fixed;
+        inset: var(--ka-header-h) 0 0;
+        z-index: 15;
+        background: rgba(0, 0, 0, 0.42);
+      }
+      .content { padding: 24px 16px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua mục lục</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="site-nav" aria-expanded="false" aria-label="Mở mục lục">
+        <span class="menu-icon" aria-hidden="true"></span>
+      </button>
+      <a class="brand" href="../">
+        <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <rect width="120" height="120" rx="28" fill="#ffffff"/>
+          <path d="M40.5 60L79.5 37.5" stroke="#2E9BEA" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 60L79.5 82.5" stroke="#D81B8C" stroke-width="14" stroke-linecap="round"/>
+          <path d="M40.5 37.5V82.5" stroke="#FF8A1F" stroke-width="14" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">K-TFT Overlay</span>
+        <span class="brand-sub">Hướng dẫn sử dụng</span>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <a class="top-link" href="../../">K-TFT Web</a>
+      <a class="top-link primary" href="../">⬇ Tải Overlay</a>
+      <button type="button" class="icon-btn" id="theme-toggle" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-nav" aria-label="Mục lục hướng dẫn">
+      <div class="nav-group">
+        <div class="nav-group-title">Bắt đầu nhanh</div>
+        <ul class="nav-list">
+          <li><a href="#tong-quan" class="active"><span class="step-badge">0</span>Tổng quan 2 màn hình</a></li>
+          <li><a href="#buoc-1-cai-dat"><span class="step-badge">1</span>Tải &amp; Cài đặt Windows</a></li>
+          <li><a href="#buoc-2-borderless"><span class="step-badge">2</span>Cấu hình TFT Borderless</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Sử dụng trong trận</div>
+        <ul class="nav-list">
+          <li><a href="#buoc-3-chon-bai"><span class="step-badge">3</span>Chọn &amp; Ghim đội hình</a></li>
+          <li><a href="#buoc-4-xep-bai"><span class="step-badge">4</span>Xem bàn cờ, đồ BIS &amp; Lv 4–9</a></li>
+          <li><a href="#buoc-5-shop-ocr"><span class="step-badge">5</span>Tự quét 5 ô Shop &amp; 3 Lõi</a></li>
+          <li><a href="#buoc-6-overlay-goc"><span class="step-badge">6</span>Bám góc &amp; Xuyên chuột</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Tùy chỉnh &amp; Hỗ trợ</div>
+        <ul class="nav-list">
+          <li><a href="#phim-tat"><span class="step-badge">⌨</span>Bảng phím tắt toàn cục</a></li>
+          <li><a href="#tuy-chinh"><span class="step-badge">⚙</span>Cỡ chữ, độ mờ &amp; Auto-Update</a></li>
+          <li><a href="#xu-ly-loi"><span class="step-badge">?</span>Xử lý lỗi thường gặp</a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+    <main id="main" class="content doc-body" tabindex="-1">
+      <section id="tong-quan">
+        <h1>Hướng dẫn sử dụng K-TFT Overlay</h1>
+        <p class="doc-lead">
+          Tài liệu từng bước giúp bạn cài đặt, chọn bài meta từ <strong>TFT Academy</strong> &amp; <strong>MetaTFT</strong>,
+          ghim gọn lên góc màn hình trận TFT và bật tự động đánh dấu tướng cần mua trong 5 ô Shop.
+        </p>
+
+        <div class="callout green">
+          <strong>An toàn 100% với Riot Vanguard:</strong> K-TFT Overlay viết bằng Rust + Tauri v2,
+          không hook DirectX/DLL, không đọc bộ nhớ RAM game và không tự bấm thay người chơi.
+          App chỉ hiển thị cửa sổ nổi trên nền <em>Borderless</em> và đọc tên tướng bằng Windows Native OCR.
+        </div>
+
+        <p>
+          Ứng dụng gồm <strong>2 cửa sổ tách biệt</strong> phối hợp tự động:
+          <strong>(1) Dashboard tra cứu &amp; cấu hình</strong> (đặt trên màn hình phụ hoặc xem ngoài trận) và
+          <strong>(2) In-Game Overlay + Shop HUD</strong> (tự hiện gọn ở góc an toàn khi bạn vào trận TFT).
+        </p>
+
+        <figure class="shot">
+          <img src="img/dual-screen.jpg" alt="Chạy song song Dashboard K-TFT bên trái và trận TFT với Overlay + Shop HUD bên phải" loading="eager" />
+          <figcaption>
+            <span>Chạy thực tế 2 màn hình: Dashboard tra cứu meta bên trái, In-Game Overlay &amp; Shop HUD tự động bên phải.</span>
+            <span>Bấm ảnh để phóng to</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="buoc-1-cai-dat">
+        <h2><span class="h2-step">Bước 1</span> Tải &amp; Cài đặt trên Windows</h2>
+        <ol>
+          <li>Vào trang <a href="../"><strong>tft.k-apps.dev/overlay/</strong></a> và bấm <strong>Tải Windows Installer (.exe)</strong> để lấy bản phát hành mới nhất.</li>
+          <li>Chạy file <code>k-tft-overlay_x.y.z_x64-setup.exe</code>. Trình cài NSIS sẽ tự cài gọn trong ~5 giây và tạo shortcut ở Start Menu.</li>
+          <li>Sau khi cài xong, mở <strong>k-tft-overlay</strong> — app sẽ tự nhớ các bản cập nhật sau này qua hệ thống <strong>Auto-Update</strong> tích hợp sẵn.</li>
+        </ol>
+
+        <div class="callout warn">
+          <strong>Nếu hiện hộp thoại Windows SmartScreen:</strong> Vì đây là bộ cài phát hành cá nhân chưa mua chứng chỉ EV trả phí, lần mở đầu tiên Windows có thể hiện cảnh báo <em>"Windows protected your PC"</em>. Hãy bấm <strong>More info</strong> → <strong>Run anyway</strong> để cài bình thường.
+        </div>
+      </section>
+
+      <section id="buoc-2-borderless">
+        <h2><span class="h2-step">Bước 2</span> Cấu hình TFT sang chế độ Borderless</h2>
+        <p>Để cửa sổ Overlay và khung đánh dấu Shop luôn nổi phía trên game mà không bị chớp đen:</p>
+        <ol>
+          <li>Mở một trận TFT (hoặc phòng tập), nhấn <kbd>Esc</kbd> → chọn mục <strong>Video (Hình ảnh)</strong>.</li>
+          <li>Tại mục <strong>Window Mode (Chế độ cửa sổ)</strong>, đổi từ <em>Fullscreen</em> sang <strong>Borderless (Không viền)</strong>.</li>
+          <li>Bấm <strong>Confirm / OK</strong>. Ngay lúc này app sẽ tự nhận diện độ phân giải cửa sổ TFT (16:9 hay 21:9 đều tự căn chuẩn).</li>
+        </ol>
+      </section>
+
+      <section id="buoc-3-chon-bai">
+        <h2><span class="h2-step">Bước 3</span> Chọn bài meta &amp; Ghim lên Overlay</h2>
+        <p>
+          Mở tab <strong>Tierlists</strong> trên Dashboard. Bạn có thể chuyển nhanh giữa 2 nguồn dữ liệu
+          <strong>TFT Academy</strong> và <strong>MetaTFT</strong>, lọc theo <strong>Tier (S / A / B / C / D / X)</strong>
+          hoặc lối chơi (<em>Fast 8/9</em>, <em>Reroll</em>).
+        </p>
+        <ul>
+          <li><strong>Hàng X (Có điều kiện / Situational):</strong> Hiển thị riêng màu xanh cyan cho các bài cần lõi/ấn đặc biệt, kèm huy hiệu hạng phụ <strong>S / A / B / C</strong> ở góc trên bên trái mỗi ô tướng giống hệt TFT Academy.</li>
+          <li>Bấm vào bất kỳ ô lục giác nào để mở nhanh khung chi tiết <strong>Bento</strong> ngay bên dưới.</li>
+          <li>Bấm nút vàng <strong>Ghim lên Overlay</strong> (góc phải thanh tiêu đề bài) để đưa bài đó vào chế độ theo dõi trong trận, hoặc bấm nút <strong>Copy Team Code</strong> để dán thẳng vào Team Planner của TFT.</li>
+        </ul>
+
+        <figure class="shot">
+          <img src="img/dashboard-tierlist.jpg" alt="Dashboard K-TFT hiển thị bảng Tierlist lục giác và khung chi tiết Bento của đội hình" loading="lazy" />
+          <figcaption>
+            <span>Bảng Tierlist lục giác &amp; khung chi tiết Bento: xem tướng, đồ BIS, lõi khuyên dùng và nút Ghim lên Overlay.</span>
+            <span>Bấm ảnh để phóng to</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="buoc-4-xep-bai">
+        <h2><span class="h2-step">Bước 4</span> Xem vị trí bàn cờ 4×7, đồ BIS &amp; Lộ trình Lv 4–9</h2>
+        <p>
+          Trong khung chi tiết đội hình (và ngay trên In-Game Overlay), bạn có thể theo dõi đầy đủ:
+        </p>
+        <ul>
+          <li><strong>Đội hình theo từng cấp (<kbd>Lv 4</kbd> → <kbd>Lv 9</kbd>):</strong> Bấm trực tiếp các nút cấp độ hoặc nhấn nhanh <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> khi đang đánh để biết mỗi cấp nên kẹp thêm tướng nào.</li>
+          <li><strong>Bàn cờ xếp vị trí 4×7:</strong> Xem vị trí tank, carry, khung đầu trận (<em>Early Comp</em>), ưu tiên đi chợ và mẹo xoay bài theo từng <strong>Stage 2 / 3 / 4</strong>.</li>
+        </ul>
+
+        <figure class="shot">
+          <img src="img/board-tips.jpg" alt="Vị trí bàn cờ 4x7, khung đầu trận, ưu tiên đi chợ và mẹo theo từng Stage" loading="lazy" />
+          <figcaption>
+            <span>Vị trí bàn cờ 4×7, khung đầu trận, ưu tiên đi chợ và mẹo chi tiết theo từng Stage.</span>
+            <span>Bấm ảnh để phóng to</span>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <img src="img/level-plan-ingame.jpg" alt="In-Game Overlay hiển thị lộ trình đội hình theo từng cấp độ Lv 4-9 ngay trong trận" loading="lazy" />
+          <figcaption>
+            <span>Chế độ Overlay trong trận cho phép chuyển nhanh đội hình theo từng cấp độ (Lv 4–9).</span>
+            <span>Bấm ảnh để phóng to</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="buoc-5-shop-ocr">
+        <h2><span class="h2-step">Bước 5</span> Tự quét 5 ô Shop &amp; 3 thẻ Lõi (Windows OCR)</h2>
+        <p>
+          Ngay khi bạn đã ghim một bài và vào trận TFT, tính năng <strong>Quét Shop</strong> sẽ tự động chạy (hoặc bật/tắt nhanh bằng <kbd>Alt</kbd> + <kbd>S</kbd>).
+          Hệ thống dùng Windows OCR đọc tên tướng ở 5 ô cửa hàng và đánh dấu viền phát sáng đúng vào các tướng cần mua:
+        </p>
+
+        <div class="tag-legend">
+          <div class="legend-item">
+            <span class="legend-pill carry">★ CARRY / ★★★ 3 SAO</span>
+            <span>Tướng gánh đồ hoặc cần roll 3 sao · kèm 1–3 icon đồ BIS ở góc phải</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-pill core">CORE</span>
+            <span>Tướng khung chính ở cấp độ đang chọn</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-pill flex">FLEX</span>
+            <span>Tướng khung đầu trận / cấp khác / xoay bài</span>
+          </div>
+        </div>
+
+        <figure class="shot">
+          <img src="img/ingame-overlay.jpg" alt="In-Game Overlay bám góc trên-trái an toàn và Shop HUD tự đánh dấu tướng Carry/Flex dưới cửa hàng" loading="lazy" />
+          <figcaption>
+            <span>Overlay bám gọn góc trên-trái không che Tộc/Hệ, còn Shop HUD tự khoanh viền tướng cần mua ngay dưới cửa hàng.</span>
+            <span>Bấm ảnh để phóng to</span>
+          </figcaption>
+        </figure>
+
+        <p>
+          Tương tự, khi tới vòng chọn <strong>3 thẻ Lõi Nâng Cấp (Augments)</strong>, bộ quét Augment OCR sẽ tự nhận diện tên lõi (cả tiếng Việt và tiếng Anh) và hiển thị hạng tương ứng của từng lõi cho bài đang ghim.
+        </p>
+      </section>
+
+      <section id="buoc-6-overlay-goc">
+        <h2><span class="h2-step">Bước 6</span> Bám góc an toàn, Thu gọn &amp; Xuyên chuột</h2>
+        <ul>
+          <li><strong>Tự bám góc an toàn:</strong> Overlay mặc định tự neo ở góc <em>Trên-Trái</em> nằm gọn giữa nút chat và thanh vòng đấu, không che cột Tộc/Hệ bên trái. Bạn có thể đổi sang 4 góc bất kỳ trong tab <strong>Cài đặt</strong>.</li>
+          <li><strong>Khóa xuyên chuột (<kbd>Alt</kbd> + <kbd>L</kbd>):</strong> Khi bật khóa, mọi cú click chuột sẽ đi xuyên thẳng xuống game bên dưới — không bao giờ sợ bấm nhầm vào overlay khi đang roll gấp.</li>
+          <li><strong>Thu gọn / Mở rộng:</strong> Bấm nút mũi tên trên thanh tiêu đề overlay để thu gọn chỉ còn 1 hàng tướng duy nhất hoặc mở rộng để xem thêm đồ BIS &amp; bàn cờ.</li>
+        </ul>
+      </section>
+
+      <section id="phim-tat">
+        <h2><span class="h2-step">⌨</span> Bảng phím tắt toàn cục</h2>
+        <p>Hoạt động ngay cả khi bạn đang tập trung trong cửa sổ game TFT:</p>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th>Phím tắt</th>
+              <th>Chức năng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><kbd>Alt</kbd> + <kbd>T</kbd></td>
+              <td>Ẩn / Hiện In-Game Overlay</td>
+            </tr>
+            <tr>
+              <td><kbd>Alt</kbd> + <kbd>L</kbd></td>
+              <td>Bật / Tắt chế độ khóa xuyên chuột (Click-through)</td>
+            </tr>
+            <tr>
+              <td><kbd>Alt</kbd> + <kbd>S</kbd></td>
+              <td>Bật / Tắt tự động quét 5 ô Shop</td>
+            </tr>
+            <tr>
+              <td><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td>
+              <td>Tăng / Giảm cấp độ đội hình đang xem (Lv 4 ↔ Lv 9)</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="tuy-chinh">
+        <h2><span class="h2-step">⚙</span> Cỡ chữ, Độ mờ nền &amp; Tự động cập nhật</h2>
+        <ul>
+          <li><strong>3 cỡ chữ giao diện:</strong> Vào <strong>Cài đặt → Nguồn dữ liệu &amp; API Server → Cỡ chữ giao diện</strong> để chọn <em>Nhỏ (100%)</em>, <em>Vừa (110% — mặc định)</em> hoặc <em>Lớn (124%)</em> cho màn hình 1920×1080 / 1920×1280.</li>
+          <li><strong>Độ trong suốt nền Overlay:</strong> Chọn nhanh 4 mức (<em>0% Trong suốt · 35% Kính · 75% Mờ · 95% Đậm</em>) hoặc kéo thanh trượt theo mắt nhìn của bạn.</li>
+          <li><strong>Tự động cập nhật (Auto-Update):</strong> Khi có phiên bản mới, thông báo sẽ hiện ở góc trên bên phải Dashboard — bấm <strong>Cập nhật ngay</strong> để app tự tải, xác thực chữ ký số và khởi động lại vào bản mới.</li>
+        </ul>
+      </section>
+
+      <section id="xu-ly-loi">
+        <h2><span class="h2-step">?</span> Xử lý lỗi thường gặp</h2>
+        <ul>
+          <li><strong>Bấm ẩn overlay rồi không thấy đâu?</strong> Nhấn <kbd>Alt</kbd> + <kbd>T</kbd> hoặc bấm chuột phải vào biểu tượng <strong>k-tft</strong> dưới khay hệ thống (System Tray) góc dưới phải thanh Taskbar → chọn <em>Hiện / Ẩn In-Game Overlay</em>.</li>
+          <li><strong>Overlay không nổi lên trên game?</strong> Kiểm tra lại mục <strong>Video → Window Mode</strong> trong TFT phải là <strong>Borderless (Không viền)</strong>, không dùng <em>Fullscreen</em> độc quyền.</li>
+          <li><strong>Không nhận diện được tên tướng trong Shop?</strong> Đảm bảo bạn đang chạy phiên bản mới nhất (<code>v0.6.13+</code>) và đã ghim 1 đội hình; bạn có thể bật <em>Căn khung OCR</em> trong Cài đặt để kiểm tra chữ OCR đọc được.</li>
+        </ul>
+      </section>
+
+      <footer class="doc-footer">
+        <span>K-Apps · Tài liệu K-TFT Overlay</span>
+        <span>
+          <a href="../">← Quay lại trang tải Overlay</a> ·
+          <a href="../../">Mở K-TFT Web</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to">
+    <img id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script>
+    (function () {
+      // 1. Theme toggle synced with K-Apps localStorage key
+      var toggleBtn = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+      function isDarkNow() {
+        var attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'dark') return true;
+        if (attr === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+      function syncThemeIcon() {
+        if (!themeIcon) return;
+        themeIcon.innerHTML = isDarkNow()
+          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+      syncThemeIcon();
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          var next = isDarkNow() ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('kapps.theme', next); } catch (e) {}
+          syncThemeIcon();
+        });
+      }
+
+      // 2. Mobile drawer navigation
+      var menuToggle = document.getElementById('menu-toggle');
+      var sidebar = document.getElementById('site-nav');
+      var scrim = document.getElementById('scrim');
+      function setNavOpen(open) {
+        if (!sidebar || !scrim || !menuToggle) return;
+        sidebar.classList.toggle('open', open);
+        scrim.classList.toggle('open', open);
+        menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      if (menuToggle) {
+        menuToggle.addEventListener('click', function () {
+          setNavOpen(!sidebar.classList.contains('open'));
+        });
+      }
+      if (scrim) scrim.addEventListener('click', function () { setNavOpen(false); });
+      document.querySelectorAll('#site-nav a').forEach(function (a) {
+        a.addEventListener('click', function () { setNavOpen(false); });
+      });
+
+      // 3. Scroll-spy active link highlight
+      var navLinks = Array.from(document.querySelectorAll('#site-nav a[href^="#"]'));
+      var sections = navLinks
+        .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+        .filter(Boolean);
+      if ('IntersectionObserver' in window && sections.length) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var id = '#' + entry.target.id;
+            navLinks.forEach(function (a) {
+              a.classList.toggle('active', a.getAttribute('href') === id);
+            });
+          });
+        }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+        sections.forEach(function (s) { obs.observe(s); });
+      }
+
+      // 4. Screenshot lightbox zoom
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      document.querySelectorAll('figure.shot img').forEach(function (img) {
+        img.addEventListener('click', function () {
+          if (!lb || !lbImg) return;
+          lbImg.src = img.src;
+          lbImg.alt = img.alt;
+          lb.classList.add('open');
+        });
+      });
+      if (lb) {
+        lb.addEventListener('click', function () { lb.classList.remove('open'); });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lb) lb.classList.remove('open');
+      });
+    })();
+  </script>
+</body>
+</html>
