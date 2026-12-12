@@ -826,11 +826,19 @@
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span id="primary-dl-text">Tải ngay bản cài đặt mới nhất</span>
+            <span id="primary-dl-text">Tải bản Installer (.exe)</span>
+          </a>
+
+          <a class="ka-btn secondary" id="portable-download-btn" data-legacy-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>
+            <svg class="ka-icon sm" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3"/>
+              <path d="M9 12h6M12 9v6"/>
+            </svg>
+            <span id="portable-dl-text">Tải bản Portable (.exe · Không cần cài, có Auto-Update)</span>
           </a>
 
           <div class="dl-alt-links">
-            <a class="ka-btn ghost" data-legacy-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>Bản Portable cũ (.exe)</a>
+            <a class="ka-btn ghost" href="./docs/">Hướng dẫn sử dụng →</a>
             <a class="ka-btn ghost" href="../">Mở K-TFT trên Web →</a>
           </div>
         </aside>
@@ -1071,12 +1079,18 @@
             var fileName = dlUrl.split('/').pop() || ('k-tft-overlay_' + ver + '_x64-setup.exe');
             if (relFile) relFile.textContent = fileName;
             if (primaryBtn) primaryBtn.href = dlUrl;
-            if (primaryText) primaryText.textContent = 'Tải ngay ' + ver + ' (.exe)';
+            if (primaryText) primaryText.textContent = 'Tải bản Installer ' + ver + ' (.exe)';
             if (heroBtn) {
               heroBtn.href = dlUrl;
               heroBtn.setAttribute('download', '');
             }
             if (heroLabel) heroLabel.textContent = 'Tải ' + ver + ' cho Windows (.exe)';
+          }
+          if (data.portable_url) {
+            var portBtn = document.getElementById('portable-download-btn');
+            var portText = document.getElementById('portable-dl-text');
+            if (portBtn) portBtn.href = data.portable_url;
+            if (portText) portText.textContent = 'Tải bản Portable ' + ver + ' (.exe · Không cần cài)';
           }
         })
         .catch(function () {
