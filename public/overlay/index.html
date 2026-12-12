@@ -533,16 +533,21 @@
       color: var(--ka-text-2);
     }
     .dl-meta-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      align-items: baseline;
+      gap: 12px;
+    }
+    .dl-meta-row span {
+      white-space: nowrap;
     }
     .dl-meta-row strong {
       color: var(--ka-text);
       font-family: var(--ka-font-mono);
       font-size: 0.82rem;
       font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere;
     }
     .dl-notes {
       font-size: 0.85rem;
@@ -811,8 +816,8 @@
               <strong>Windows 10 / 11 · x64</strong>
             </div>
             <div class="dl-meta-row">
-              <span>Gói cài đặt</span>
-              <strong id="release-filename">NSIS Setup (.exe) · Auto-Update</strong>
+              <span>Bản Portable</span>
+              <strong id="release-filename">k-tft-overlay-portable.exe</strong>
             </div>
             <div class="dl-meta-row">
               <span>Cập nhật lúc</span>
@@ -820,27 +825,14 @@
             </div>
           </div>
 
-          <a class="ka-btn primary" id="primary-download-btn" href="downloads/k-tft-overlay_0.2.0_x64-setup.exe" download>
+          <a class="ka-btn primary" id="portable-download-btn" data-legacy-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>
             <svg class="ka-icon sm" viewBox="0 0 24 24">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span id="primary-dl-text">Tải bản Installer (.exe)</span>
+            <span id="portable-dl-text">Tải bản Portable (.exe · Không cần cài)</span>
           </a>
-
-          <a class="ka-btn secondary" id="portable-download-btn" data-legacy-file="k-tft-overlay.exe" href="downloads/k-tft-overlay.exe" download>
-            <svg class="ka-icon sm" viewBox="0 0 24 24">
-              <rect x="4" y="4" width="16" height="16" rx="3"/>
-              <path d="M9 12h6M12 9v6"/>
-            </svg>
-            <span id="portable-dl-text">Tải bản Portable (.exe · Không cần cài, có Auto-Update)</span>
-          </a>
-
-          <div class="dl-alt-links">
-            <a class="ka-btn ghost" href="./docs/">Hướng dẫn sử dụng →</a>
-            <a class="ka-btn ghost" href="../">Mở K-TFT trên Web →</a>
-          </div>
         </aside>
       </div>
     </section>
@@ -1076,21 +1068,19 @@
             }
           }
           if (dlUrl) {
-            var fileName = dlUrl.split('/').pop() || ('k-tft-overlay_' + ver + '_x64-setup.exe');
-            if (relFile) relFile.textContent = fileName;
-            if (primaryBtn) primaryBtn.href = dlUrl;
-            if (primaryText) primaryText.textContent = 'Tải bản Installer ' + ver + ' (.exe)';
             if (heroBtn) {
               heroBtn.href = dlUrl;
               heroBtn.setAttribute('download', '');
             }
-            if (heroLabel) heroLabel.textContent = 'Tải ' + ver + ' cho Windows (.exe)';
+            if (heroLabel) heroLabel.textContent = 'Tải Installer ' + ver + ' (.exe)';
           }
           if (data.portable_url) {
             var portBtn = document.getElementById('portable-download-btn');
             var portText = document.getElementById('portable-dl-text');
+            var portName = data.portable_url.split('/').pop() || 'k-tft-overlay-portable.exe';
+            if (relFile) relFile.textContent = portName;
             if (portBtn) portBtn.href = data.portable_url;
-            if (portText) portText.textContent = 'Tải bản Portable ' + ver + ' (.exe · Không cần cài)';
+            if (portText) portText.textContent = 'Tải Portable ' + ver + ' (.exe · Không cần cài)';
           }
         })
         .catch(function () {
