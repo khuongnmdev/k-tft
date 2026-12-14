@@ -1454,6 +1454,7 @@ tbody tr.dim { opacity: 0.45; }
   gap: 8px;
 }
 .fav-chip {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1548,6 +1549,13 @@ tbody tr.dim { opacity: 0.45; }
 .fav-chip-del:hover {
   color: var(--critical-text);
   background: rgba(208, 59, 59, 0.16);
+}
+/* Defensive guard: if an older cached JS renders .fav-chip-del directly under .fav-chip, pin it top-right. */
+.fav-chip > .fav-chip-del {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  margin: 0;
 }
 
 /* ---------- View Tabs ---------- */

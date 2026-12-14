@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.5.3';
-import * as i18n from './i18n.js?v=1.5.3';
+import * as core from './core.js?v=1.5.4';
+import * as i18n from './i18n.js?v=1.5.4';
 import {
   esc,
   pct,
@@ -34,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.3';
+} from './shared.js?v=1.5.4';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
