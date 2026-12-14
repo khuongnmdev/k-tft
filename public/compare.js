@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.5.2';
-import * as i18n from './i18n.js?v=1.5.2';
+import * as core from './core.js?v=1.5.3';
+import * as i18n from './i18n.js?v=1.5.3';
 import {
   esc,
   pct,
@@ -34,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.2';
+} from './shared.js?v=1.5.3';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -84,7 +84,11 @@ function showSections(show) {
 
 function applyTranslations() {
   document.documentElement.lang = i18n.getLang();
-  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    const key = el.dataset.i18n;
+    const translated = t(key);
+    if (translated && translated !== key) el.textContent = translated;
+  }
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
   for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));

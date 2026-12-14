@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.2';
-import * as i18n from './i18n.js?v=1.5.2';
+import * as core from './core.js?v=1.5.3';
+import * as i18n from './i18n.js?v=1.5.3';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.2';
+} from './shared.js?v=1.5.3';
 
 const t = i18n.t;
 
@@ -92,7 +92,7 @@ let favoritesSyncPromise = Promise.resolve();
 function ensureMetaTools() {
   if (metaTools) return Promise.resolve(metaTools);
   if (metaToolsPromise) return metaToolsPromise;
-  metaToolsPromise = import('./meta-tools.js?v=1.5.2')
+  metaToolsPromise = import('./meta-tools.js?v=1.5.3')
     .then(({ initMetaTools }) => {
       metaTools = initMetaTools({
         onJumpToProfileComp(key) {
@@ -209,7 +209,9 @@ function applyTranslations() {
   $('lang-select').value = i18n.getLang();
 
   for (const el of document.querySelectorAll('[data-i18n]')) {
-    el.textContent = t(el.dataset.i18n);
+    const key = el.dataset.i18n;
+    const translated = t(key);
+    if (translated && translated !== key) el.textContent = translated;
   }
   for (const el of document.querySelectorAll('[data-i18n-ph]')) {
     el.placeholder = t(el.dataset.i18nPh);
