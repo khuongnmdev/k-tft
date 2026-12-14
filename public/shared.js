@@ -1,7 +1,41 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.4.4';
-import * as i18n from './i18n.js?v=1.4.4';
-import { icon } from './icons.js?v=1.4.4';
+import * as core from './core.js?v=1.5.0';
+import * as i18n from './i18n.js?v=1.5.0';
+import { icon } from './icons.js?v=1.5.0';
+
+const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+let chartJsPromise = null;
+
+// Lazy-loads Chart.js on demand so initial FCP/LCP is never render-blocked.
+export function ensureChartJs() {
+  if (typeof window !== 'undefined' && typeof window.Chart === 'function') {
+    return Promise.resolve(window.Chart);
+  }
+  if (chartJsPromise) return chartJsPromise;
+  chartJsPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${CHART_JS_CDN}"]`);
+    if (existing) {
+      if (typeof window.Chart === 'function') return resolve(window.Chart);
+      existing.addEventListener('load', () => resolve(window.Chart), { once: true });
+      existing.addEventListener('error', (e) => {
+        chartJsPromise = null;
+        reject(e);
+      }, { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = CHART_JS_CDN;
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.onload = () => resolve(window.Chart);
+    script.onerror = (e) => {
+      chartJsPromise = null;
+      reject(e);
+    };
+    document.head.appendChild(script);
+  });
+  return chartJsPromise;
+}
 
 export { icon };
 export function hydrateIcons(root = document) {
@@ -11,18 +45,33 @@ export function hydrateIcons(root = document) {
 }
 
 // Mobile headroom effect: hide sticky topbar when scrolling down, reveal when scrolling up.
+let mobileHeaderWired = false;
+let mobileHeaderSyncHeight = null;
+
 export function setupMobileAutoHideHeader() {
   const header = document.querySelector('.topbar');
   if (!header) return;
+
+  if (mobileHeaderWired) {
+    mobileHeaderSyncHeight?.();
+    return;
+  }
+  mobileHeaderWired = true;
 
   let lastY = window.scrollY;
   let accum = 0;
   let hidden = false;
   let raf = 0;
+  let heightRaf = 0;
 
   const syncHeight = () => {
-    document.documentElement.style.setProperty('--topbar-h', `${header.offsetHeight}px`);
+    if (heightRaf) return;
+    heightRaf = requestAnimationFrame(() => {
+      heightRaf = 0;
+      document.documentElement.style.setProperty('--topbar-h', `${header.offsetHeight}px`);
+    });
   };
+  mobileHeaderSyncHeight = syncHeight;
   const setHidden = (next) => {
     if (next === hidden) return;
     hidden = next;

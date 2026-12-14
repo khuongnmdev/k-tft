@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.4.4';
-import * as i18n from './i18n.js?v=1.4.4';
+import * as core from './core.js?v=1.5.0';
+import * as i18n from './i18n.js?v=1.5.0';
 import {
   esc,
   pct,
@@ -19,6 +19,7 @@ import {
   compareUrl,
   icon,
   hydrateIcons,
+  ensureChartJs,
   setupMobileAutoHideHeader,
   setupDensityToggle,
   setupUiScaleToggle,
@@ -30,8 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.4';
-import { initMetaTools } from './meta-tools.js?v=1.4.4';
+} from './shared.js?v=1.5.0';
 
 const t = i18n.t;
 
@@ -47,7 +47,7 @@ const POS = '#3987e5';
 const NEG = '#e66767';
 
 const DEFAULT_PLAYER = { region: 'vn', id: 'Akite Bánh Mì#akite' };
-const PAGE = 30;
+const PAGE = 15;
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,6 +85,43 @@ const TOOL_SECTIONS = {
   notes: 'notes-section',
 };
 let metaTools = null;
+let metaToolsPromise = null;
+let pendingMetaUrlParams = null;
+let favoritesSyncPromise = Promise.resolve();
+
+function ensureMetaTools() {
+  if (metaTools) return Promise.resolve(metaTools);
+  if (metaToolsPromise) return metaToolsPromise;
+  metaToolsPromise = import('./meta-tools.js?v=1.5.0')
+    .then(({ initMetaTools }) => {
+      metaTools = initMetaTools({
+        onJumpToProfileComp(key) {
+          if (!key) return;
+          state.selected = key;
+          switchTab('profile');
+          const matches = filtered();
+          renderSelectionViews(matches, core.aggregate(matches));
+          syncUrl();
+        },
+        getPlayerContext() {
+          if (!state.set || !state.all.length || effectiveMode() !== 'cluster') return { set: null, groups: [] };
+          return { set: state.set, groups: core.aggregate(filtered()) };
+        },
+        onUrlSync: syncUrl,
+      });
+      if (pendingMetaUrlParams) {
+        metaTools.applyUrlParams(pendingMetaUrlParams);
+        pendingMetaUrlParams = null;
+      }
+      return metaTools;
+    })
+    .catch((err) => {
+      metaToolsPromise = null;
+      console.error('Failed to load meta-tools.js:', err);
+      return null;
+    });
+  return metaToolsPromise;
+}
 
 const charts = {};
 const matchDetailsCache = new Map();
@@ -130,7 +167,19 @@ const effectiveMode = () => (state.groupMode === 'cluster' && !state.clusters.le
 function updateMetaTags() {
   const p = state.player;
   const season = core.setLabel(state.set);
-  const title = p ? t('playerMetaTitle', { name: p.name, tag: p.tag }) : t('metaTitle');
+  const tabTitleKey = {
+    meta: 'tabMeta',
+    augments: 'tabAugments',
+    items: 'tabItems',
+    'team-codes': 'tabTeamCodes',
+    tables: 'tabTables',
+    notes: 'tabNotes',
+  }[state.activeTab];
+  const title = tabTitleKey
+    ? `${t(tabTitleKey)} · k-tft`
+    : p
+      ? t('playerMetaTitle', { name: p.name, tag: p.tag })
+      : t('metaTitle');
   const desc = p ? t('playerMetaDesc', { name: p.name, tag: p.tag, season: season ? `(${season})` : '' }) : t('metaDesc');
 
   document.title = title;
@@ -225,10 +274,28 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
   setStatus(t('loadingPlayer', { season: wanted ? `${core.setLabel(wanted)} ` : '', name: player.name, tag: player.tag }));
   let retryAfterRefresh = false;
   try {
-    const profile = await api(`/api/profile?${profileQuery(player)}${wanted ? `&set=${wanted}` : ''}${fresh ? '&fresh=1' : ''}`);
-    wanted ??= profile.matches?.[0]?.tft_set ?? null;
-    if (!wanted) throw new Error(t('determiningSeasonError'));
-    const [setData, comps] = await Promise.all([getLookup(wanted, i18n.getMetaTftLocale()), getComps(wanted)]);
+    // Pre-warm Chart.js in parallel when profile tab is active so rendering is instant.
+    if (state.activeTab === 'profile') ensureChartJs().catch(() => {});
+
+    let profile;
+    let setData;
+    let comps;
+    if (wanted) {
+      // Collapse waterfall: fetch profile, lookup, and comps in parallel once target set is known.
+      [profile, setData, comps] = await Promise.all([
+        api(`/api/profile?${profileQuery(player)}&set=${wanted}${fresh ? '&fresh=1' : ''}`),
+        getLookup(wanted, i18n.getMetaTftLocale()),
+        getComps(wanted),
+      ]);
+    } else {
+      profile = await api(`/api/profile?${profileQuery(player)}${fresh ? '&fresh=1' : ''}`);
+      wanted = profile.matches?.[0]?.tft_set ?? null;
+      if (!wanted) throw new Error(t('determiningSeasonError'));
+      [setData, comps] = await Promise.all([getLookup(wanted, i18n.getMetaTftLocale()), getComps(wanted)]);
+    }
+
+    // Give parallel server favorites a brief window to settle before painting <main>.
+    await Promise.race([favoritesSyncPromise, new Promise((r) => setTimeout(r, 500))]);
 
     if (!samePlayer) state.seasons = new Map();
     state.player = player;
@@ -669,7 +736,11 @@ function switchTab(tab) {
     if (el) el.hidden = nextTab !== tb;
   }
 
-  if (!isProfile) metaTools?.onTabActivated(nextTab);
+  if (!isProfile) {
+    if (metaTools) metaTools.onTabActivated(nextTab);
+    else ensureMetaTools().then((mt) => mt?.onTabActivated(state.activeTab));
+  }
+  updateMetaTags();
   syncUrl();
 }
 
@@ -1061,11 +1132,10 @@ function renderTable(groups) {
 // ---------- charts ----------
 
 function baseOptions(extra = {}) {
-  const animDuration = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: animDuration },
+    animation: false,
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -1083,9 +1153,47 @@ function baseOptions(extra = {}) {
   };
 }
 
+const pendingChartConfigs = new Map();
+let chartFlushScheduled = false;
+let chartDefaultsApplied = false;
+
+function flushCharts() {
+  if (chartFlushScheduled) return;
+  chartFlushScheduled = true;
+  ensureChartJs()
+    .then((ChartCtor) => {
+      if (!chartDefaultsApplied) {
+        chartDefaultsApplied = true;
+        ChartCtor.defaults.color = TEXT2;
+        ChartCtor.defaults.borderColor = GRID;
+        ChartCtor.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      }
+      const entries = Array.from(pendingChartConfigs.entries());
+      pendingChartConfigs.clear();
+      chartFlushScheduled = false;
+      // Spread chart creation across frames so main-thread TBT stays low on mobile.
+      const step = () => {
+        const next = entries.shift();
+        if (!next) return;
+        const [id, config] = next;
+        const el = $(id);
+        if (el) {
+          charts[id]?.destroy();
+          charts[id] = new ChartCtor(el, config);
+        }
+        if (entries.length) requestAnimationFrame(step);
+      };
+      if (entries.length) requestAnimationFrame(step);
+    })
+    .catch((err) => {
+      chartFlushScheduled = false;
+      console.warn('Chart.js failed to load:', err);
+    });
+}
+
 function draw(id, config) {
-  charts[id]?.destroy();
-  charts[id] = new Chart($(id), config);
+  pendingChartConfigs.set(id, config);
+  flushCharts();
 }
 
 function renderSeasonRankChart() {
@@ -2625,10 +2733,6 @@ function setupFavoritesBar() {
 }
 
 function init() {
-  Chart.defaults.color = TEXT2;
-  Chart.defaults.borderColor = GRID;
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-
   // Initialize version watermark & badges
   document.querySelectorAll('.app-version').forEach((el) => {
     el.textContent = `v${core.APP_VERSION}`;
@@ -2637,19 +2741,25 @@ function init() {
   // Setup tabs & favorites
   setupTabs();
   setupFavoritesBar();
-  syncFavoritesFromServer().then(({ merged }) => {
-    if (!merged) return;
-    renderFavoritesBar();
-    if (state.player) {
-      const starBtn = $('btn-favorite');
-      if (starBtn) {
-        const pinned = isFavorite(state.player);
-        starBtn.classList.toggle('pinned', pinned);
-        starBtn.innerHTML = icon(pinned ? 'favoriteFilled' : 'favorites');
-        starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
+  renderFavoritesBar();
+  favoritesSyncPromise = syncFavoritesFromServer()
+    .then(({ merged }) => {
+      if (!merged) return;
+      // Avoid unhiding #favorites-bar above an already-painted #player-card mid-load (prevents CLS).
+      const favEl = $('favorites-bar');
+      const cardVisible = $('player-card') && !$('player-card').hidden;
+      if (!state.loading && (!cardVisible || (favEl && !favEl.hidden))) renderFavoritesBar();
+      if (state.player) {
+        const starBtn = $('btn-favorite');
+        if (starBtn) {
+          const pinned = isFavorite(state.player);
+          starBtn.classList.toggle('pinned', pinned);
+          starBtn.innerHTML = icon(pinned ? 'favoriteFilled' : 'favorites');
+          starBtn.title = pinned ? t('favoriteRemove') : t('favoriteAdd');
+        }
       }
-    }
-  });
+    })
+    .catch(() => {});
   setupCompareModal();
   setupShareModal();
 
@@ -2657,21 +2767,6 @@ function init() {
   const uiScaleUi = setupUiScaleToggle();
   const densityUi = setupDensityToggle();
   const langUi = setupLanguageDropdown();
-  metaTools = initMetaTools({
-    onJumpToProfileComp(key) {
-      if (!key) return;
-      state.selected = key;
-      switchTab('profile');
-      const matches = filtered();
-      renderSelectionViews(matches, core.aggregate(matches));
-      syncUrl();
-    },
-    getPlayerContext() {
-      if (!state.set || !state.all.length || effectiveMode() !== 'cluster') return { set: null, groups: [] };
-      return { set: state.set, groups: core.aggregate(filtered()) };
-    },
-    onUrlSync: syncUrl,
-  });
   $('lang-select').value = i18n.getLang();
   $('lang-select').addEventListener('change', async (e) => {
     const newLang = e.target.value;
@@ -2876,7 +2971,8 @@ function init() {
   if (/^\d+$/.test(params.get('min') ?? '')) state.minGames = Number(params.get('min'));
   state.pendingPatch = params.get('p');
   state.pendingTeam = params.get('team');
-  metaTools?.applyUrlParams(params);
+  if (metaTools) metaTools.applyUrlParams(params);
+  else pendingMetaUrlParams = params;
   $('group-mode').value = state.groupMode;
   $('queue').value = state.queue;
   $('min-games').value = String(state.minGames);

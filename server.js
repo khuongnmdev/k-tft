@@ -115,25 +115,34 @@ const routes = {
   },
 };
 
-function send(res, status, body, type = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+function send(res, status, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store') {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cacheControl });
   res.end(body);
 }
 
-async function serveStatic(pathname, res) {
+function staticCacheControl(file, search) {
+  const ext = extname(file).toLowerCase();
+  const base = file.split(/[\\/]/).pop();
+  if (base === 'sw.js' || ext === '.html' || ext === '.xml' || ext === '.txt') return 'no-cache';
+  if ((ext === '.js' || ext === '.css') && search.includes('v=')) return 'public, max-age=31536000, immutable';
+  if (ext === '.svg' || ext === '.png' || ext === '.ico' || ext === '.webmanifest') return 'public, max-age=86400';
+  return 'public, max-age=3600';
+}
+
+async function serveStatic(pathname, search, res) {
   const cleanPath = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
   const rel = normalize(decodeURIComponent(cleanPath)).replace(/^([/\\])+/, '');
   let file = join(PUBLIC_DIR, rel);
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
   try {
     const data = await readFile(file);
-    send(res, 200, data, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream');
+    send(res, 200, data, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', staticCacheControl(file, search));
   } catch {
     try {
       const idxFile = join(file, 'index.html');
       if (!idxFile.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
       const data = await readFile(idxFile);
-      send(res, 200, data, MIME['.html']);
+      send(res, 200, data, MIME['.html'], 'no-cache');
     } catch {
       send(res, 404, 'Not found', 'text/plain');
     }
@@ -143,7 +152,7 @@ async function serveStatic(pathname, res) {
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const route = routes[u.pathname];
-  if (!route) return serveStatic(u.pathname, res);
+  if (!route) return serveStatic(u.pathname, u.search, res);
 
   const spec = route(u.searchParams);
   if (spec.error) return send(res, 400, JSON.stringify({ error: spec.error }));

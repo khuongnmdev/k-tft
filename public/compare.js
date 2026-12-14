@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.4.4';
-import * as i18n from './i18n.js?v=1.4.4';
+import * as core from './core.js?v=1.5.0';
+import * as i18n from './i18n.js?v=1.5.0';
 import {
   esc,
   pct,
@@ -22,6 +22,7 @@ import {
   compareUrl,
   icon,
   hydrateIcons,
+  ensureChartJs,
   setupMobileAutoHideHeader,
   setupDensityToggle,
   setupUiScaleToggle,
@@ -33,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.4.4';
+} from './shared.js?v=1.5.0';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -128,9 +129,14 @@ async function load() {
   $('season').disabled = true;
 
   try {
-    const results = await Promise.allSettled(
-      state.players.map((p) => api(`/api/profile?${profileQuery(p)}${wanted ? `&set=${wanted}` : ''}`)),
+    ensureChartJs().catch(() => {});
+    const profilePromises = state.players.map((p) =>
+      api(`/api/profile?${profileQuery(p)}${wanted ? `&set=${wanted}` : ''}`),
     );
+    const lookupPromise = wanted ? getLookup(wanted) : null;
+    const compsPromise = wanted ? getComps(wanted) : null;
+
+    const results = await Promise.allSettled(profilePromises);
     const failed = results.findIndex((r) => r.status === 'rejected');
     if (failed >= 0) {
       const err = results[failed].reason;
@@ -141,7 +147,10 @@ async function load() {
     const set = wanted ?? profiles[0].matches?.[0]?.tft_set ?? null;
     if (!set) throw userError(t('determiningSeasonError'));
 
-    const [setData, comps] = await Promise.all([getLookup(set), getComps(set)]);
+    const [setData, comps] =
+      wanted && lookupPromise && compsPromise
+        ? await Promise.all([lookupPromise, compsPromise])
+        : await Promise.all([getLookup(set), getComps(set)]);
     state.lk = core.buildLookups(setData);
     const compsSet = comps?.tft_set ?? comps?.results?.data?.tft_set;
     const clusters = compsSet === set ? core.buildClusters(comps, state.lk) : [];
@@ -531,9 +540,47 @@ const tooltipStyle = {
   boxPadding: 4,
 };
 
+const pendingChartConfigs = new Map();
+let chartFlushScheduled = false;
+let chartDefaultsApplied = false;
+
+function flushCharts() {
+  if (chartFlushScheduled) return;
+  chartFlushScheduled = true;
+  ensureChartJs()
+    .then((ChartCtor) => {
+      if (!chartDefaultsApplied) {
+        chartDefaultsApplied = true;
+        ChartCtor.defaults.color = TEXT2;
+        ChartCtor.defaults.borderColor = GRID;
+        ChartCtor.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      }
+      const entries = Array.from(pendingChartConfigs.entries());
+      pendingChartConfigs.clear();
+      chartFlushScheduled = false;
+      const step = () => {
+        const next = entries.shift();
+        if (!next) return;
+        const [id, config] = next;
+        const el = $(id);
+        if (el) {
+          if (config.options && config.options.animation === undefined) config.options.animation = false;
+          charts[id]?.destroy();
+          charts[id] = new ChartCtor(el, config);
+        }
+        if (entries.length) requestAnimationFrame(step);
+      };
+      if (entries.length) requestAnimationFrame(step);
+    })
+    .catch((err) => {
+      chartFlushScheduled = false;
+      console.warn('Chart.js failed to load:', err);
+    });
+}
+
 function draw(id, config) {
-  charts[id]?.destroy();
-  charts[id] = new Chart($(id), config);
+  pendingChartConfigs.set(id, config);
+  flushCharts();
 }
 
 function renderSeasonRankChart(sides) {
@@ -1246,9 +1293,6 @@ function setupLangDropdown(onLangChange) {
 }
 
 function init() {
-  Chart.defaults.color = TEXT2;
-  Chart.defaults.borderColor = GRID;
-  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
   document.querySelectorAll('.app-version').forEach((el) => {
     el.textContent = `v${core.APP_VERSION}`;
   });
