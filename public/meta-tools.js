@@ -1,6 +1,6 @@
 // Meta Tierlist Bento, Augments, Items & Slam, Team Codes Vault, Reference Tables & Quick Notes.
-import * as core from './core.js?v=1.5.1';
-import * as i18n from './i18n.js?v=1.5.1';
+import * as core from './core.js?v=1.5.2';
+import * as i18n from './i18n.js?v=1.5.2';
 import {
   deleteTeamCodeItem,
   esc,
@@ -18,7 +18,7 @@ import {
   saveLocalNotes,
   saveLocalTeamCodes,
   upsertTeamCodeItem,
-} from './shared.js?v=1.5.1';
+} from './shared.js?v=1.5.2';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -655,12 +655,30 @@ export function initMetaTools({ onJumpToProfileComp, getPlayerContext, onUrlSync
     }
   }
 
+  function tierBoardSkeletonHtml() {
+    return `<div class="sk-tier-board" aria-hidden="true">${[6, 10, 8, 5]
+      .map(
+        (n) => `<div class="sk-tier-row"><span class="sk sk-tier-badge"></span><div class="sk-tier-box">${Array.from(
+          { length: n },
+          () => '<span class="sk sk-hex"></span>',
+        ).join('')}</div></div>`,
+      )
+      .join('')}</div>`;
+  }
+
+  function catalogSkeletonHtml(count = 8) {
+    return Array.from(
+      { length: count },
+      () => `<div class="sk-catalog-card" aria-hidden="true"><div class="sk-row"><span class="sk sk-avatar"></span><div style="flex:1;display:grid;gap:6px"><span class="sk sk-line md"></span><span class="sk sk-line sm"></span></div></div><span class="sk sk-line" style="width:92%"></span><span class="sk sk-line sm" style="width:65%"></span></div>`,
+    ).join('');
+  }
+
   function renderTierlistsBoard() {
     const boardEl = $('tierlists-board');
     if (!boardEl) return;
 
     if (state.loading && !state.payload) {
-      boardEl.innerHTML = `<div class="empty-state">${esc(t('loadingMetaComps'))}</div>`;
+      boardEl.innerHTML = tierBoardSkeletonHtml();
       return;
     }
 
@@ -721,10 +739,10 @@ export function initMetaTools({ onJumpToProfileComp, getPlayerContext, onUrlSync
                     ${c.userStats ? `<span class="tier-hex-played" title="${esc(t('metaYouPlayed', { games: c.userStats.games, avg: c.userStats.avgPlace.toFixed(2) }))}"></span>` : ''}
                     <div class="tier-hex-frame ${costCls}">
                       <div class="tier-hex-inner">
-                        ${carry?.icon ? `<img src="${esc(carry.icon)}" alt="${esc(carry.name)}">` : ''}
+                        ${carry?.icon ? `<img src="${esc(carry.icon)}" alt="${esc(carry.name)}" decoding="async">` : ''}
                       </div>
                     </div>
-                    ${leadTrait?.icon ? `<span class="tier-hex-trait" title="${esc(leadTrait.name)}"><img src="${esc(leadTrait.icon)}" alt="${esc(leadTrait.name)}"></span>` : ''}
+                    ${leadTrait?.icon ? `<span class="tier-hex-trait" title="${esc(leadTrait.name)}"><img src="${esc(leadTrait.icon)}" alt="${esc(leadTrait.name)}" decoding="async"></span>` : ''}
                   </button>`;
               })
               .join('')
@@ -823,7 +841,7 @@ export function initMetaTools({ onJumpToProfileComp, getPlayerContext, onUrlSync
     const countEl = $('aug-count-badge');
     if (!grid) return;
     if (state.augmentsLoading && !state.augmentsPayload) {
-      grid.innerHTML = `<div class="empty-state">${esc(t('loadingAugments'))}</div>`;
+      grid.innerHTML = catalogSkeletonHtml(8);
       if (countEl) countEl.textContent = '';
       return;
     }
@@ -1117,7 +1135,7 @@ export function initMetaTools({ onJumpToProfileComp, getPlayerContext, onUrlSync
     if (!grid) return;
 
     if (state.itemsLoading && !state.itemsPayload) {
-      grid.innerHTML = `<div class="empty-state">${esc(t('loadingItems'))}</div>`;
+      grid.innerHTML = catalogSkeletonHtml(8);
       if (countEl) countEl.textContent = '';
       return;
     }

@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.5.1';
-import * as i18n from './i18n.js?v=1.5.1';
+import * as core from './core.js?v=1.5.2';
+import * as i18n from './i18n.js?v=1.5.2';
 import {
   esc,
   pct,
@@ -34,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.1';
+} from './shared.js?v=1.5.2';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -119,13 +119,15 @@ const userError = (msg) => Object.assign(new Error(msg), { userFacing: true });
 
 async function load() {
   const names = state.players.map((p) => `${p.name}#${p.tag}`).join(' vs ');
+  const skel = $('cmp-skeleton');
+  if (skel && !state.sides.length) skel.hidden = false;
   if (!state.patch) {
     const pInfo = await fetchPatch();
     state.patch = pInfo?.patch ?? null;
   }
   state.currentSet ??= await fetchCurrentSet();
   const wanted = state.set ?? state.currentSet;
-  setStatus(t('cmpLoading', { season: wanted ? `${core.setLabel(wanted)} ` : '', names }));
+  setStatus(skel && !skel.hidden ? null : t('cmpLoading', { season: wanted ? `${core.setLabel(wanted)} ` : '', names }));
   $('season').disabled = true;
 
   try {
@@ -166,11 +168,13 @@ async function load() {
     });
 
     renderSeasonOptions();
+    if ($('cmp-skeleton')) $('cmp-skeleton').hidden = true;
     setStatus(null);
     render();
     startCompareLiveSync(profiles);
   } catch (err) {
     console.error(err);
+    if ($('cmp-skeleton')) $('cmp-skeleton').hidden = true;
     showSections(false);
     setStatus(err.userFacing ? err.message : t('loadError', { msg: err.message }), true);
   }
@@ -599,6 +603,7 @@ function flushCharts() {
           if (config.options && config.options.animation === undefined) config.options.animation = false;
           charts[id]?.destroy();
           charts[id] = new ChartCtor(el, config);
+          el.closest('.chart-box')?.classList.remove('is-loading');
         }
         if (entries.length) requestAnimationFrame(step);
       };
@@ -614,6 +619,7 @@ function draw(id, config) {
   pendingChartConfigs.set(id, config);
   const el = $(id);
   const box = el?.closest('.chart-box') || el;
+  if (box && !charts[id]) box.classList.add('is-loading');
   if (!box || typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id)) {
     visibleChartIds.add(id);
     flushCharts();

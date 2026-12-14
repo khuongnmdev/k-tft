@@ -21,11 +21,11 @@
   <link rel="preconnect" href="https://tft-api.k-apps.dev" crossorigin>
   <link rel="preconnect" href="https://cdn.metatft.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="modulepreload" href="app.js?v=1.5.1">
-  <link rel="modulepreload" href="core.js?v=1.5.1">
-  <link rel="modulepreload" href="i18n.js?v=1.5.1">
-  <link rel="modulepreload" href="shared.js?v=1.5.1">
-  <link rel="modulepreload" href="icons.js?v=1.5.1">
+  <link rel="modulepreload" href="app.js?v=1.5.2">
+  <link rel="modulepreload" href="core.js?v=1.5.2">
+  <link rel="modulepreload" href="i18n.js?v=1.5.2">
+  <link rel="modulepreload" href="shared.js?v=1.5.2">
+  <link rel="modulepreload" href="icons.js?v=1.5.2">
 
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -88,13 +88,13 @@
   }
   </script>
 
-  <link rel="stylesheet" href="style.css?v=1.5.1">
+  <link rel="stylesheet" href="style.css?v=1.5.2">
 </head>
 <body>
   <h1 class="sr-only">k-tft — Thống kê đội hình, Meta Tier List &amp; Leo rank Đấu Trường Chân Lý (TFT)</h1>
   <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
   <header class="topbar">
-    <a class="brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.5.1</span></a>
+    <a class="brand" href="./"><img class="brand-logo" src="favicon.svg" alt="k-tft" width="26" height="26"><span>k-tft</span><span class="app-version-badge app-version">v1.5.2</span></a>
     <form id="search" class="search" autocomplete="off">
       <select id="region" aria-label="Server"></select>
       <div class="search-input-wrap has-clear">
@@ -159,6 +159,60 @@
   <main>
     <div id="favorites-bar" class="favorites-bar" hidden></div>
     <div id="status" class="status" hidden></div>
+
+    <div id="profile-skeleton" class="profile-skeleton" aria-hidden="true" hidden>
+      <section class="card">
+        <div class="sk-player-head">
+          <div class="sk-row">
+            <span class="sk sk-avatar"></span>
+            <span class="sk sk-line lg"></span>
+          </div>
+          <div class="sk-row">
+            <span class="sk sk-btn"></span>
+            <span class="sk sk-btn"></span>
+          </div>
+        </div>
+        <div class="sk-row" style="margin-top:10px">
+          <span class="sk sk-pill" style="width:140px"></span>
+          <span class="sk sk-pill" style="width:110px"></span>
+        </div>
+        <div class="sk-row" style="margin-top:10px">
+          <span class="sk sk-pill"></span>
+          <span class="sk sk-pill"></span>
+          <span class="sk sk-pill"></span>
+        </div>
+        <div class="sk-tiles" style="margin-top:12px">
+          <span class="sk sk-tile"></span>
+          <span class="sk sk-tile"></span>
+          <span class="sk sk-tile"></span>
+          <span class="sk sk-tile"></span>
+          <span class="sk sk-tile"></span>
+          <span class="sk sk-tile"></span>
+        </div>
+      </section>
+      <section class="card">
+        <span class="sk sk-line md" style="margin-bottom:10px"></span>
+        <div class="sk-bars">
+          <span class="sk sk-bar" style="height:44%"></span>
+          <span class="sk sk-bar" style="height:78%"></span>
+          <span class="sk sk-bar" style="height:68%"></span>
+          <span class="sk sk-bar" style="height:56%"></span>
+          <span class="sk sk-bar" style="height:70%"></span>
+          <span class="sk sk-bar" style="height:52%"></span>
+          <span class="sk sk-bar" style="height:82%"></span>
+          <span class="sk sk-bar" style="height:40%"></span>
+        </div>
+      </section>
+      <section class="card">
+        <span class="sk sk-line md" style="margin-bottom:10px"></span>
+        <div class="sk-table-rows">
+          <span class="sk sk-table-row"></span>
+          <span class="sk sk-table-row"></span>
+          <span class="sk sk-table-row"></span>
+          <span class="sk sk-table-row"></span>
+        </div>
+      </section>
+    </div>
 
     <section id="player-card" class="card player-card" hidden></section>
 
@@ -576,12 +630,12 @@
 
   <footer class="foot">
     <div data-i18n="footerText">Dữ liệu lấy từ MetaTFT (API không chính thức). Đội hình được ghép với các comp meta MetaTFT lưu cho từng mùa.</div>
-    <div class="foot-meta">k-tft · <span class="app-version">v1.5.1</span> · <a href="overlay/" class="foot-link">Tải Overlay (.exe)</a> · <a href="design/" class="foot-link">Design System</a></div>
+    <div class="foot-meta">k-tft · <span class="app-version">v1.5.2</span> · <a href="overlay/" class="foot-link">Tải Overlay (.exe)</a> · <a href="design/" class="foot-link">Design System</a></div>
   </footer>
 
-  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.5.1</div>
+  <div class="version-watermark app-version" id="version-watermark" title="Phiên bản k-tft">v1.5.2</div>
 
-  <script type="module" src="app.js?v=1.5.1"></script>
+  <script type="module" src="app.js?v=1.5.2"></script>
   <script type="module" src="pwa.js"></script>
 </body>
 </html>

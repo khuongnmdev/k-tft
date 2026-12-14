@@ -1,7 +1,7 @@
 // Data access and formatting shared by the player page (app.js) and the compare page (compare.js).
-import * as core from './core.js?v=1.5.1';
-import * as i18n from './i18n.js?v=1.5.1';
-import { icon } from './icons.js?v=1.5.1';
+import * as core from './core.js?v=1.5.2';
+import * as i18n from './i18n.js?v=1.5.2';
+import { icon } from './icons.js?v=1.5.2';
 
 const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
 let chartJsPromise = null;
@@ -1209,7 +1209,7 @@ export const PLAYSTYLE_ICONS = {
 
 export function unitsHtml(units, size = '') {
   return units
-    .map((u) => `<div class="unit c${u.cost}${size}" title="${esc(u.name)}"><img src="${esc(u.icon)}" alt="${esc(u.name)}" loading="lazy"></div>`)
+    .map((u) => `<div class="unit c${u.cost}${size}" title="${esc(u.name)}"><img src="${esc(u.icon)}" alt="${esc(u.name)}" loading="lazy" decoding="async"></div>`)
     .join('');
 }
 
@@ -1217,7 +1217,7 @@ export function masteryChampHtml(c) {
   return `
           <div class="mastery-item">
             <div class="mastery-champ-icon c${c.cost}">
-              <img src="${esc(c.icon)}" alt="${esc(c.name)}" loading="lazy">
+              <img src="${esc(c.icon)}" alt="${esc(c.name)}" loading="lazy" decoding="async">
               ${c.threeStar > 0 ? `<span class="mastery-3star-badge" title="${t('mastery3Star', { n: c.threeStar })}">3⭐×${c.threeStar}</span>` : ''}
             </div>
             <div class="mastery-info">
@@ -1234,7 +1234,7 @@ export function masteryChampHtml(c) {
                 c.topItems.length
                   ? `
                 <div class="mastery-champ-items">
-                  ${c.topItems.map((it) => `<img src="${esc(it.icon)}" title="${esc(it.name)} (${it.count}x)" class="mastery-small-item" loading="lazy">`).join('')}
+                  ${c.topItems.map((it) => `<img src="${esc(it.icon)}" title="${esc(it.name)} (${it.count}x)" class="mastery-small-item" loading="lazy" decoding="async">`).join('')}
                 </div>`
                   : ''
               }
@@ -1246,7 +1246,7 @@ export function masteryItemHtml(it) {
   return `
           <div class="mastery-item">
             <div class="mastery-item-icon">
-              <img src="${esc(it.icon)}" alt="${esc(it.name)}" loading="lazy">
+              <img src="${esc(it.icon)}" alt="${esc(it.name)}" loading="lazy" decoding="async">
             </div>
             <div class="mastery-info">
               <div class="mastery-name">

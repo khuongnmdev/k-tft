@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.1';
-import * as i18n from './i18n.js?v=1.5.1';
+import * as core from './core.js?v=1.5.2';
+import * as i18n from './i18n.js?v=1.5.2';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.1';
+} from './shared.js?v=1.5.2';
 
 const t = i18n.t;
 
@@ -92,7 +92,7 @@ let favoritesSyncPromise = Promise.resolve();
 function ensureMetaTools() {
   if (metaTools) return Promise.resolve(metaTools);
   if (metaToolsPromise) return metaToolsPromise;
-  metaToolsPromise = import('./meta-tools.js?v=1.5.1')
+  metaToolsPromise = import('./meta-tools.js?v=1.5.2')
     .then(({ initMetaTools }) => {
       metaTools = initMetaTools({
         onJumpToProfileComp(key) {
@@ -263,15 +263,22 @@ async function detectCurrentSet() {
   return state.currentSet;
 }
 
+function setProfileSkeleton(show) {
+  const el = $('profile-skeleton');
+  if (el) el.hidden = !show;
+}
+
 async function load(player, { set = null, fresh = false, retried = false } = {}) {
   if (state.loading) return;
   state.loading = true;
   $('refresh').disabled = true;
   $('season').disabled = true;
   const samePlayer = !!state.player && playerKey(state.player) === playerKey(player);
+  const showSkel = state.activeTab === 'profile' && !state.player;
+  setProfileSkeleton(showSkel);
   const current = await detectCurrentSet();
   let wanted = set ?? (samePlayer ? state.set : null) ?? current;
-  setStatus(t('loadingPlayer', { season: wanted ? `${core.setLabel(wanted)} ` : '', name: player.name, tag: player.tag }));
+  setStatus(showSkel ? null : t('loadingPlayer', { season: wanted ? `${core.setLabel(wanted)} ` : '', name: player.name, tag: player.tag }));
   let retryAfterRefresh = false;
   try {
     // Only pre-warm Chart.js immediately on wide viewports where charts are near the fold.
@@ -330,6 +337,7 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
     startProfileLiveSync(player, wanted, getResponseMeta(profile));
   } catch (err) {
     console.error(err);
+    setProfileSkeleton(false);
     if (err.status === 404 && !retried) {
       retryAfterRefresh = true;
     } else {
@@ -744,6 +752,7 @@ function switchTab(tab) {
   const hasData = state.all.length > 0;
   const hasSeasonHistory = core.extractSeasonHistory(state.profile, state.set).length > 0;
 
+  setProfileSkeleton(isProfile && state.loading && !state.player);
   $('player-card').hidden = !isProfile || !state.player;
   $('placement-section').hidden = !isProfile || !hasData;
   $('controls').hidden = !isProfile || !hasData;
@@ -794,13 +803,14 @@ function render() {
         ? t('compsTipFallback', { season, tip })
         : tip;
 
+  setProfileSkeleton(false);
   $('player-card').hidden = false;
   renderPlayerCard(matches, groups);
   renderPlacementDistribution(matches);
   renderTable(groups);
   renderSelectionViews(matches, groups);
   renderSeasonRankChart();
-  renderMastery(matches);
+  scheduleMasteryRender(matches);
   metaTools?.refreshPlayerOverlayStats();
   switchTab(state.activeTab || 'profile');
 }
@@ -827,7 +837,7 @@ function renderSelectionViews(matches, groups) {
   renderNetChart(groups);
   renderPlaceChart(matches, groups);
   renderSummary(matches, groups);
-  renderMatches(matches);
+  scheduleMatchesRender(matches);
 }
 
 function select(key) {
@@ -1233,6 +1243,7 @@ function flushCharts() {
         if (el) {
           charts[id]?.destroy();
           charts[id] = new ChartCtor(el, config);
+          el.closest('.chart-box')?.classList.remove('is-loading');
         }
         if (entries.length) requestAnimationFrame(step);
       };
@@ -1248,6 +1259,7 @@ function draw(id, config) {
   pendingChartConfigs.set(id, config);
   const el = $(id);
   const box = el?.closest('.chart-box') || el;
+  if (box && !charts[id]) box.classList.add('is-loading');
   if (!box || typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id)) {
     visibleChartIds.add(id);
     flushCharts();
@@ -1261,6 +1273,90 @@ function draw(id, config) {
   }
   box.dataset.chartId = id;
   ensureChartObserver()?.observe(box);
+}
+
+// Lazy-render below-the-fold Mastery & Matches sections via IntersectionObserver with dimension-matched skeletons.
+const lazySectionState = {
+  mastery: { hydrated: false, pendingMatches: null },
+  matches: { hydrated: false, pendingMatches: null },
+};
+let lazySectionObserver = null;
+
+function ensureLazySectionObserver() {
+  if (lazySectionObserver || typeof IntersectionObserver === 'undefined') return lazySectionObserver;
+  lazySectionObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const kind = entry.target.dataset.lazySection;
+        lazySectionObserver.unobserve(entry.target);
+        if (kind === 'mastery' && lazySectionState.mastery.pendingMatches) {
+          lazySectionState.mastery.hydrated = true;
+          const ms = lazySectionState.mastery.pendingMatches;
+          lazySectionState.mastery.pendingMatches = null;
+          renderMastery(ms);
+        } else if (kind === 'matches' && lazySectionState.matches.pendingMatches) {
+          lazySectionState.matches.hydrated = true;
+          const ms = lazySectionState.matches.pendingMatches;
+          lazySectionState.matches.pendingMatches = null;
+          renderMatches(ms);
+        }
+      }
+    },
+    { rootMargin: '320px 0px' },
+  );
+  return lazySectionObserver;
+}
+
+function masterySkeletonHtml() {
+  return `<div class="sk-mastery-list" aria-hidden="true">${Array.from(
+    { length: 4 },
+    () => `<div class="sk-mastery-row"><span class="sk sk-avatar"></span><div style="flex:1;display:grid;gap:6px"><span class="sk sk-line md"></span><span class="sk sk-line sm" style="width:70%"></span></div></div>`,
+  ).join('')}</div>`;
+}
+
+function matchesSkeletonHtml() {
+  return `<div class="sk-match-list" aria-hidden="true">${Array.from(
+    { length: 5 },
+    () => `<div class="sk-match-row"><span class="sk sk-avatar"></span><div style="flex:1;display:grid;gap:6px"><span class="sk sk-line md"></span><span class="sk sk-line sm" style="width:60%"></span></div><span class="sk sk-pill" style="width:72px"></span></div>`,
+  ).join('')}</div>`;
+}
+
+function scheduleMasteryRender(matches) {
+  const sec = $('mastery-section');
+  if (!sec || typeof IntersectionObserver === 'undefined' || lazySectionState.mastery.hydrated) {
+    renderMastery(matches);
+    return;
+  }
+  const rect = sec.getBoundingClientRect();
+  if (rect.height > 0 && rect.top <= window.innerHeight + 320) {
+    lazySectionState.mastery.hydrated = true;
+    renderMastery(matches);
+    return;
+  }
+  lazySectionState.mastery.pendingMatches = matches;
+  if ($('mastery-champions')) $('mastery-champions').innerHTML = masterySkeletonHtml();
+  if ($('mastery-items')) $('mastery-items').innerHTML = masterySkeletonHtml();
+  sec.dataset.lazySection = 'mastery';
+  ensureLazySectionObserver()?.observe(sec);
+}
+
+function scheduleMatchesRender(matches) {
+  const sec = $('matches-section');
+  if (!sec || typeof IntersectionObserver === 'undefined' || lazySectionState.matches.hydrated) {
+    renderMatches(matches);
+    return;
+  }
+  const rect = sec.getBoundingClientRect();
+  if (rect.height > 0 && rect.top <= window.innerHeight + 320) {
+    lazySectionState.matches.hydrated = true;
+    renderMatches(matches);
+    return;
+  }
+  lazySectionState.matches.pendingMatches = matches;
+  if ($('matches')) $('matches').innerHTML = matchesSkeletonHtml();
+  sec.dataset.lazySection = 'matches';
+  ensureLazySectionObserver()?.observe(sec);
 }
 
 function renderSeasonRankChart() {
