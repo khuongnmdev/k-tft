@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.0';
-import * as i18n from './i18n.js?v=1.5.0';
+import * as core from './core.js?v=1.5.1';
+import * as i18n from './i18n.js?v=1.5.1';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.0';
+} from './shared.js?v=1.5.1';
 
 const t = i18n.t;
 
@@ -92,7 +92,7 @@ let favoritesSyncPromise = Promise.resolve();
 function ensureMetaTools() {
   if (metaTools) return Promise.resolve(metaTools);
   if (metaToolsPromise) return metaToolsPromise;
-  metaToolsPromise = import('./meta-tools.js?v=1.5.0')
+  metaToolsPromise = import('./meta-tools.js?v=1.5.1')
     .then(({ initMetaTools }) => {
       metaTools = initMetaTools({
         onJumpToProfileComp(key) {
@@ -274,8 +274,8 @@ async function load(player, { set = null, fresh = false, retried = false } = {})
   setStatus(t('loadingPlayer', { season: wanted ? `${core.setLabel(wanted)} ` : '', name: player.name, tag: player.tag }));
   let retryAfterRefresh = false;
   try {
-    // Pre-warm Chart.js in parallel when profile tab is active so rendering is instant.
-    if (state.activeTab === 'profile') ensureChartJs().catch(() => {});
+    // Only pre-warm Chart.js immediately on wide viewports where charts are near the fold.
+    if (state.activeTab === 'profile' && window.innerWidth > 768) ensureChartJs().catch(() => {});
 
     let profile;
     let setData;
@@ -621,6 +621,20 @@ function refreshStaleFavorites(skipPlayer = null) {
   }
 }
 
+const FAVS_COLLAPSED_KEY = 'k-tft:favs-collapsed';
+
+function isFavsCollapsedMobile() {
+  try {
+    const saved = localStorage.getItem(FAVS_COLLAPSED_KEY);
+    if (saved === '0') return false;
+    if (saved === '1') return true;
+  } catch {
+    /* ignore */
+  }
+  // Collapse by default on mobile so Player Card stays immediately visible above the fold.
+  return true;
+}
+
 function renderFavoritesBar() {
   const el = $('favorites-bar');
   if (!el) return;
@@ -631,11 +645,19 @@ function renderFavoritesBar() {
     return;
   }
   const activeKey = state.player ? playerKey(state.player) : null;
+  const collapsed = isFavsCollapsedMobile();
   el.hidden = false;
+  el.classList.toggle('is-collapsed-mobile', collapsed);
+  const previewNames = list
+    .slice(0, 3)
+    .map((f) => f.name)
+    .join(', ');
   el.innerHTML = `
-    <div class="favorites-head">
+    <div class="favorites-head" role="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" data-favs-toggle="1">
       <span class="favorites-label">${icon('favoriteFilled')}<span>${t('favoriteTitle')}</span></span>
       <span class="favorites-count">${list.length}</span>
+      <span class="favorites-preview">${esc(previewNames)}${list.length > 3 ? '…' : ''}</span>
+      <span class="favorites-chev" aria-hidden="true">▾</span>
     </div>
     <div class="favorites-chips">
       ${list
@@ -1154,11 +1176,38 @@ function baseOptions(extra = {}) {
 }
 
 const pendingChartConfigs = new Map();
+const visibleChartIds = new Set();
 let chartFlushScheduled = false;
 let chartDefaultsApplied = false;
+let chartObserver = null;
+
+function ensureChartObserver() {
+  if (chartObserver || typeof IntersectionObserver === 'undefined') return chartObserver;
+  chartObserver = new IntersectionObserver(
+    (entries) => {
+      let newlyVisible = false;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const id = entry.target.dataset.chartId;
+        if (id) {
+          visibleChartIds.add(id);
+          chartObserver.unobserve(entry.target);
+          if (pendingChartConfigs.has(id)) newlyVisible = true;
+        }
+      }
+      if (newlyVisible) flushCharts();
+    },
+    { rootMargin: '240px 0px' },
+  );
+  return chartObserver;
+}
 
 function flushCharts() {
   if (chartFlushScheduled) return;
+  const readyIds = Array.from(pendingChartConfigs.keys()).filter(
+    (id) => typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id),
+  );
+  if (!readyIds.length) return;
   chartFlushScheduled = true;
   ensureChartJs()
     .then((ChartCtor) => {
@@ -1168,10 +1217,14 @@ function flushCharts() {
         ChartCtor.defaults.borderColor = GRID;
         ChartCtor.defaults.font.family = getComputedStyle(document.body).fontFamily;
       }
-      const entries = Array.from(pendingChartConfigs.entries());
-      pendingChartConfigs.clear();
+      const entries = [];
+      for (const id of readyIds) {
+        if (pendingChartConfigs.has(id)) {
+          entries.push([id, pendingChartConfigs.get(id)]);
+          pendingChartConfigs.delete(id);
+        }
+      }
       chartFlushScheduled = false;
-      // Spread chart creation across frames so main-thread TBT stays low on mobile.
       const step = () => {
         const next = entries.shift();
         if (!next) return;
@@ -1193,7 +1246,21 @@ function flushCharts() {
 
 function draw(id, config) {
   pendingChartConfigs.set(id, config);
-  flushCharts();
+  const el = $(id);
+  const box = el?.closest('.chart-box') || el;
+  if (!box || typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id)) {
+    visibleChartIds.add(id);
+    flushCharts();
+    return;
+  }
+  const rect = box.getBoundingClientRect();
+  if (rect.height > 0 && rect.top <= window.innerHeight + 240) {
+    visibleChartIds.add(id);
+    flushCharts();
+    return;
+  }
+  box.dataset.chartId = id;
+  ensureChartObserver()?.observe(box);
 }
 
 function renderSeasonRankChart() {
@@ -2708,7 +2775,23 @@ function goHome({ pushHistory = true } = {}) {
 }
 
 function setupFavoritesBar() {
-  $('favorites-bar')?.addEventListener('click', (e) => {
+  const bar = $('favorites-bar');
+  const toggleMobileCollapse = () => {
+    if (!bar || window.innerWidth > 640) return;
+    const nextCollapsed = !bar.classList.contains('is-collapsed-mobile');
+    bar.classList.toggle('is-collapsed-mobile', nextCollapsed);
+    bar.querySelector('.favorites-head')?.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    try {
+      localStorage.setItem(FAVS_COLLAPSED_KEY, nextCollapsed ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
+  bar?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-favs-toggle]')) {
+      toggleMobileCollapse();
+      return;
+    }
     const delBtn = e.target.closest('.fav-chip-del');
     if (delBtn) {
       e.stopPropagation();

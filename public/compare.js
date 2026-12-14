@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.5.0';
-import * as i18n from './i18n.js?v=1.5.0';
+import * as core from './core.js?v=1.5.1';
+import * as i18n from './i18n.js?v=1.5.1';
 import {
   esc,
   pct,
@@ -34,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.0';
+} from './shared.js?v=1.5.1';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -129,7 +129,7 @@ async function load() {
   $('season').disabled = true;
 
   try {
-    ensureChartJs().catch(() => {});
+    if (window.innerWidth > 768) ensureChartJs().catch(() => {});
     const profilePromises = state.players.map((p) =>
       api(`/api/profile?${profileQuery(p)}${wanted ? `&set=${wanted}` : ''}`),
     );
@@ -541,11 +541,38 @@ const tooltipStyle = {
 };
 
 const pendingChartConfigs = new Map();
+const visibleChartIds = new Set();
 let chartFlushScheduled = false;
 let chartDefaultsApplied = false;
+let chartObserver = null;
+
+function ensureChartObserver() {
+  if (chartObserver || typeof IntersectionObserver === 'undefined') return chartObserver;
+  chartObserver = new IntersectionObserver(
+    (entries) => {
+      let newlyVisible = false;
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const id = entry.target.dataset.chartId;
+        if (id) {
+          visibleChartIds.add(id);
+          chartObserver.unobserve(entry.target);
+          if (pendingChartConfigs.has(id)) newlyVisible = true;
+        }
+      }
+      if (newlyVisible) flushCharts();
+    },
+    { rootMargin: '240px 0px' },
+  );
+  return chartObserver;
+}
 
 function flushCharts() {
   if (chartFlushScheduled) return;
+  const readyIds = Array.from(pendingChartConfigs.keys()).filter(
+    (id) => typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id),
+  );
+  if (!readyIds.length) return;
   chartFlushScheduled = true;
   ensureChartJs()
     .then((ChartCtor) => {
@@ -555,8 +582,13 @@ function flushCharts() {
         ChartCtor.defaults.borderColor = GRID;
         ChartCtor.defaults.font.family = getComputedStyle(document.body).fontFamily;
       }
-      const entries = Array.from(pendingChartConfigs.entries());
-      pendingChartConfigs.clear();
+      const entries = [];
+      for (const id of readyIds) {
+        if (pendingChartConfigs.has(id)) {
+          entries.push([id, pendingChartConfigs.get(id)]);
+          pendingChartConfigs.delete(id);
+        }
+      }
       chartFlushScheduled = false;
       const step = () => {
         const next = entries.shift();
@@ -580,7 +612,21 @@ function flushCharts() {
 
 function draw(id, config) {
   pendingChartConfigs.set(id, config);
-  flushCharts();
+  const el = $(id);
+  const box = el?.closest('.chart-box') || el;
+  if (!box || typeof IntersectionObserver === 'undefined' || visibleChartIds.has(id)) {
+    visibleChartIds.add(id);
+    flushCharts();
+    return;
+  }
+  const rect = box.getBoundingClientRect();
+  if (rect.height > 0 && rect.top <= window.innerHeight + 240) {
+    visibleChartIds.add(id);
+    flushCharts();
+    return;
+  }
+  box.dataset.chartId = id;
+  ensureChartObserver()?.observe(box);
 }
 
 function renderSeasonRankChart(sides) {

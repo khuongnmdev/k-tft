@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = fileURLToPath(new URL('./public/', import.meta.url));
@@ -115,9 +116,22 @@ const routes = {
   },
 };
 
-function send(res, status, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': cacheControl });
-  res.end(body);
+const COMPRESSIBLE_RE = /text\/|javascript|json|svg\+xml|xml|manifest/i;
+
+function send(req, res, status, body, type = 'application/json; charset=utf-8', cacheControl = 'no-store') {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  const acceptEnc = String(req?.headers?.['accept-encoding'] ?? '');
+  const headers = { 'Content-Type': type, 'Cache-Control': cacheControl };
+  if (buf.length >= 1024 && COMPRESSIBLE_RE.test(type) && acceptEnc.includes('gzip')) {
+    const gz = gzipSync(buf, { level: 6 });
+    headers['Content-Encoding'] = 'gzip';
+    headers['Vary'] = 'Accept-Encoding';
+    res.writeHead(status, headers);
+    res.end(gz);
+    return;
+  }
+  res.writeHead(status, headers);
+  res.end(buf);
 }
 
 function staticCacheControl(file, search) {
@@ -129,22 +143,22 @@ function staticCacheControl(file, search) {
   return 'public, max-age=3600';
 }
 
-async function serveStatic(pathname, search, res) {
+async function serveStatic(req, pathname, search, res) {
   const cleanPath = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
   const rel = normalize(decodeURIComponent(cleanPath)).replace(/^([/\\])+/, '');
   let file = join(PUBLIC_DIR, rel);
-  if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
+  if (!file.startsWith(PUBLIC_DIR)) return send(req, res, 403, 'Forbidden', 'text/plain');
   try {
     const data = await readFile(file);
-    send(res, 200, data, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', staticCacheControl(file, search));
+    send(req, res, 200, data, MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', staticCacheControl(file, search));
   } catch {
     try {
       const idxFile = join(file, 'index.html');
-      if (!idxFile.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden', 'text/plain');
+      if (!idxFile.startsWith(PUBLIC_DIR)) return send(req, res, 403, 'Forbidden', 'text/plain');
       const data = await readFile(idxFile);
-      send(res, 200, data, MIME['.html'], 'no-cache');
+      send(req, res, 200, data, MIME['.html'], 'no-cache');
     } catch {
-      send(res, 404, 'Not found', 'text/plain');
+      send(req, res, 404, 'Not found', 'text/plain');
     }
   }
 }
@@ -152,16 +166,16 @@ async function serveStatic(pathname, search, res) {
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
   const route = routes[u.pathname];
-  if (!route) return serveStatic(u.pathname, u.search, res);
+  if (!route) return serveStatic(req, u.pathname, u.search, res);
 
   const spec = route(u.searchParams);
-  if (spec.error) return send(res, 400, JSON.stringify({ error: spec.error }));
+  if (spec.error) return send(req, res, 400, JSON.stringify({ error: spec.error }));
   try {
     const { status, body } = await fetchJson(spec.url, spec.ttl);
-    send(res, status, body);
+    send(req, res, status, body);
   } catch (err) {
     console.error(`[proxy] ${spec.url}:`, err.message);
-    send(res, 502, JSON.stringify({ error: `Không gọi được MetaTFT: ${err.message}` }));
+    send(req, res, 502, JSON.stringify({ error: `Không gọi được MetaTFT: ${err.message}` }));
   }
 });
 
