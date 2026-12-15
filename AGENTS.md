@@ -58,6 +58,11 @@ description: Project architecture, conventions, versioning, and deployment rules
     5. Verify UI in browser with 0 console errors before pushing to `origin/main`, then confirm GitHub Actions `Deploy to GitHub Pages` succeeds.
   - Do NOT report a feature complete, commit, or push if any check fails.
 
-## 7. Owner Preferences (Machine-Wide)
+## 7. Mandatory Post-Task Cleanup Rule
+- Before reporting any task or deploy done:
+  1. Remove any temporary test scripts, scratch outputs, or untracked junk files in the workspace.
+  2. Confirm `git status --short` is clean.
+
+## 8. Owner Preferences (Machine-Wide)
 - When asking the owner for a decision or approval, use `ask_question` with two options: `OK (duyệt)` and `Reject (không đồng ý)` (no Modify option; the UI provides Other).
 - Dev domain convention: `<name>.k-apps.dev` (no `dev` or `k` prefix).
