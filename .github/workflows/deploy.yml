@@ -60,3 +60,28 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           timeout: 600000
+
+  deploy-minipc:
+    name: Deploy to Mini PC (tft.k-apps.dev)
+    needs: deploy
+    runs-on: [self-hosted, linux, x64, minipc]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Service Worker placeholder
+        run: grep -q "const BUILD = '__BUILD__';" public/sw.js
+
+      - name: Stamp build id into the service worker
+        run: |
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" public/sw.js
+          ! grep -q "__BUILD__" public/sw.js
+
+      - name: Sync public/ to Mini PC site root (preserving overlay/downloads)
+        run: |
+          TARGET="/opt/stacks/dev-router/sites/kapps-dist/k-tft"
+          mkdir -p "$TARGET"
+          rsync -av --delete \
+            --exclude='overlay/downloads/' \
+            --exclude='overlay/downloads/**' \
+            public/ "$TARGET/"
