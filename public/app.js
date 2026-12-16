@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.4';
-import * as i18n from './i18n.js?v=1.5.4';
+import * as core from './core.js?v=1.5.5';
+import * as i18n from './i18n.js?v=1.5.5';
 import {
   esc,
   pct,
