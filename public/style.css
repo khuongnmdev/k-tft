@@ -4223,12 +4223,18 @@ tbody tr.dim { opacity: 0.45; }
     padding: 8px 9px;
     gap: 6px;
   }
-  .match-summary .board .unit { width: 26px; height: 26px; }
   .lobby-player {
     padding: 8px;
     gap: 6px;
   }
-  .lobby-board-col .unit { width: 26px; height: 26px; }
+  /* One row of 10–11 units: each unit takes up to 32px and shrinks evenly to fit;
+     items are a third of the unit wide so they never spill onto the next unit. */
+  .match-summary .board,
+  .lobby-board-col .board { flex-wrap: nowrap; gap: 3px; width: 100%; }
+  .match-summary .board .unit,
+  .lobby-board-col .unit { flex: 0 1 32px; min-width: 0; width: auto; height: auto; aspect-ratio: 1; }
+  .match-summary .board .items img,
+  .lobby-board-col .board .items img { width: 33.333%; height: auto; aspect-ratio: 1; }
 }
 
 /* Phase 4: Density Toggle button & Compact Density Mode */
