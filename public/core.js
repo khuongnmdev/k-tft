@@ -1,6 +1,6 @@
 // Pure data logic (no DOM) — shared by the browser app and the Node self-check.
 
-export const APP_VERSION = '1.5.6';
+export const APP_VERSION = '1.5.7';
 
 export const RANKED_QUEUE = 1100;
 
@@ -1256,6 +1256,31 @@ export const META_TIERS = [
   { tier: 'D', max: Infinity },
 ];
 
+// Comp tiers are cut relative to the current patch: of the comps sorted by average placement,
+// the best 8% are S, then up to 25% A, 55% B, 85% C, the rest D. Fixed cuts drift with every
+// patch (early 19.2 put 22 of 68 comps in S). Same quotas as k-tft-api and k-tft-overlay.
+export const META_TIER_QUOTAS = [
+  { tier: 'S', share: 0.08 },
+  { tier: 'A', share: 0.25 },
+  { tier: 'B', share: 0.55 },
+  { tier: 'C', share: 0.85 },
+];
+// Below this many comps the quotas are too coarse; META_TIERS (fixed cuts) apply instead.
+const META_MIN_COMPS_FOR_RELATIVE_TIERS = 10;
+
+/** Tier for each average placement in `avgPlaces`, in the same order. */
+export function relativeMetaTiers(avgPlaces) {
+  const sorted = [...avgPlaces].sort((a, b) => a - b);
+  const n = sorted.length;
+  const cuts = n < META_MIN_COMPS_FOR_RELATIVE_TIERS
+    ? META_TIERS
+    : META_TIER_QUOTAS.map(({ tier, share }) => ({
+      tier,
+      max: sorted[Math.min(n, Math.max(1, Math.round(n * share))) - 1],
+    })).concat({ tier: 'D', max: Infinity });
+  return avgPlaces.map((avg) => cuts.find((x) => avg <= x.max).tier);
+}
+
 // Comps with fewer boards than this swing too much to rank.
 const META_MIN_GAMES = 200;
 
@@ -1280,7 +1305,7 @@ export function processMetaTierList(clusters, stats, groups) {
     list.push({
       key: c.key,
       label: c.label,
-      tier: META_TIERS.find((x) => avgPlace <= x.max).tier,
+      tier: null, // set below, relative to the whole list
       games: r.count,
       avgPlace,
       top4Rate: (p[0] + p[1] + p[2] + p[3]) / r.count,
@@ -1293,6 +1318,8 @@ export function processMetaTierList(clusters, stats, groups) {
       userStats: userComp ? { games: userComp.games, avgPlace: userComp.avgPlace, diff: avgPlace - userComp.avgPlace } : null,
     });
   }
+  const tiers = relativeMetaTiers(list.map((x) => x.avgPlace));
+  list.forEach((x, i) => { x.tier = tiers[i]; });
   return list.sort((a, b) => a.avgPlace - b.avgPlace);
 }
 

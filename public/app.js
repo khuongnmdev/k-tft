@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.6';
-import * as i18n from './i18n.js?v=1.5.6';
+import * as core from './core.js?v=1.5.7';
+import * as i18n from './i18n.js?v=1.5.7';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.6';
+} from './shared.js?v=1.5.7';
 
 const t = i18n.t;
 
@@ -92,7 +92,7 @@ let favoritesSyncPromise = Promise.resolve();
 function ensureMetaTools() {
   if (metaTools) return Promise.resolve(metaTools);
   if (metaToolsPromise) return metaToolsPromise;
-  metaToolsPromise = import('./meta-tools.js?v=1.5.6')
+  metaToolsPromise = import('./meta-tools.js?v=1.5.7')
     .then(({ initMetaTools }) => {
       metaTools = initMetaTools({
         onJumpToProfileComp(key) {
