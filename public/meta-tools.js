@@ -1,6 +1,6 @@
 // Meta Tierlist Bento, Augments, Items & Slam, Team Codes Vault, Reference Tables & Quick Notes.
-import * as core from './core.js?v=1.5.7';
-import * as i18n from './i18n.js?v=1.5.7';
+import * as core from './core.js?v=1.5.8';
+import * as i18n from './i18n.js?v=1.5.8';
 import {
   deleteTeamCodeItem,
   esc,
@@ -18,7 +18,7 @@ import {
   saveLocalNotes,
   saveLocalTeamCodes,
   upsertTeamCodeItem,
-} from './shared.js?v=1.5.7';
+} from './shared.js?v=1.5.8';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);

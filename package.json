@@ -1,13 +1,18 @@
 {
   "name": "k-tft",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "private": true,
   "description": "Thống kê tỉ lệ thắng và leo rank theo đội hình TFT (dữ liệu MetaTFT)",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "test:smoke": "playwright test"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }

@@ -1,6 +1,6 @@
 // Compare page: 2 or 3 players' season stats side by side, from ?r1=&id1=&r2=&id2=[&r3=&id3=]&s=&q=
-import * as core from './core.js?v=1.5.7';
-import * as i18n from './i18n.js?v=1.5.7';
+import * as core from './core.js?v=1.5.8';
+import * as i18n from './i18n.js?v=1.5.8';
 import {
   esc,
   pct,
@@ -34,7 +34,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.7';
+} from './shared.js?v=1.5.8';
 
 const t = i18n.t;
 const $ = (id) => document.getElementById(id);
@@ -1460,7 +1460,7 @@ function init() {
       seen.add(k);
       list.push({ region: r.region, name: r.name, tag: r.tag, rank: r.rating || '' });
     }
-    renderAddSuggestions(list.slice(0, 8), t('recentSearches'));
+    renderAddSuggestions(list.slice(0, 8), t('searchRecentTitle'));
   };
 
   const searchAddPlayers = async (raw) => {
@@ -1487,7 +1487,7 @@ function init() {
         })
         .filter((x) => x.name && x.tag && !taken.has(playerKey(x)) && (!tagLower || x.tag.toLowerCase().includes(tagLower)))
         .slice(0, 8);
-      renderAddSuggestions(items, t('searchResults'));
+      renderAddSuggestions(items, t('searchSuggestedTitle'));
     } catch {
       if (addDropdown) addDropdown.hidden = true;
     }

@@ -1,5 +1,5 @@
-import * as core from './core.js?v=1.5.7';
-import * as i18n from './i18n.js?v=1.5.7';
+import * as core from './core.js?v=1.5.8';
+import * as i18n from './i18n.js?v=1.5.8';
 import {
   esc,
   pct,
@@ -31,7 +31,7 @@ import {
   unitsHtml,
   masteryChampHtml,
   masteryItemHtml,
-} from './shared.js?v=1.5.7';
+} from './shared.js?v=1.5.8';
 
 const t = i18n.t;
 
@@ -92,7 +92,7 @@ let favoritesSyncPromise = Promise.resolve();
 function ensureMetaTools() {
   if (metaTools) return Promise.resolve(metaTools);
   if (metaToolsPromise) return metaToolsPromise;
-  metaToolsPromise = import('./meta-tools.js?v=1.5.7')
+  metaToolsPromise = import('./meta-tools.js?v=1.5.8')
     .then(({ initMetaTools }) => {
       metaTools = initMetaTools({
         onJumpToProfileComp(key) {
@@ -2973,7 +2973,9 @@ function init() {
     }
     metaTools?.onLangChanged();
     renderSeasonOptions();
-    render();
+    // render() draws the loaded player's profile; with none loaded there is nothing to redraw
+    // (it used to throw on the null profile).
+    if (state.profile) render();
   });
 
   applyTranslations();

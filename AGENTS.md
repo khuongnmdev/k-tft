@@ -53,9 +53,10 @@ description: Project architecture, conventions, versioning, and deployment rules
   - Always run these exact checks matching `.github/workflows/deploy.yml` locally first so GitHub Pages deploy never fails:
     1. `node --check` on all modified JS files in `public/` (and `server.js` if touched).
     2. Verify `public/sw.js` still contains `const BUILD = '__BUILD__';` (deploy workflow stamps `__BUILD__` and fails if missing or duplicated).
-    3. Verify `TRANSLATIONS.vi` and `TRANSLATIONS.en` key parity in `public/i18n.js` and 0 `console.log` debug statements in `public/`.
+    3. `npm run check:i18n` (vi/en key parity, matching `{placeholders}`, no unknown keys used by the UI; also runs in `deploy.yml`) and 0 `console.log` debug statements in `public/`.
     4. Bump version across all 7 files (Section 3) and confirm with `git grep` that no stale version string remains.
-    5. Verify UI in browser with 0 console errors before pushing to `origin/main`, then confirm GitHub Actions `Deploy to GitHub Pages` succeeds.
+    5. `npm run test:smoke` (Playwright, pinned `@playwright/test`, runs on the installed Edge: home, meta tier list, augments/items, language switch, fixture profile and 3-player compare, both on `server.js` and on a static server like Pages; any page or console error fails). First time: `npm ci --ignore-scripts` (no browser download needed).
+    6. Verify UI in browser with 0 console errors before pushing to `origin/main`, then confirm GitHub Actions `Deploy to GitHub Pages` succeeds.
   - Do NOT report a feature complete, commit, or push if any check fails.
 
 ## 7. Mandatory Post-Task Cleanup Rule

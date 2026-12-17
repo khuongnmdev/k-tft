@@ -3,3 +3,5 @@ node_modules/
 *.log
 .vscode/
 .claude/
+test-results/
+playwright-report/
